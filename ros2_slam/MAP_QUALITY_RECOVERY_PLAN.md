@@ -361,6 +361,42 @@ all parser error counters.  The intended expected-distance sequence is
 `0,0.9144,1.8288,0.9144,0` meters.  This analysis must be used unchanged before
 any encoder scale calibration or wheel/IMU fusion is implemented.
 
+### Raw wheel-velocity calibration result (2026-11-29)
+
+The measured fixed-heading run completed with valid timing and no steering
+corrections.  Capture transport passed for 322.9 seconds at 49.995 Hz, with a
+0.0372-second maximum receipt gap and zero decode, checksum, framing, discard,
+or overflow errors.  An extra `L` checkpoint at the final zero-foot mark was
+followed by the automatic `Q` checkpoint, producing six rather than five
+checkpoints; both describe the same stationary position and do not invalidate
+the run.
+
+The RP2040 accumulated pose and per-cycle delta fields remained frozen for the
+entire physical motion.  They are not usable under the present receive-only
+configuration.  The raw measured wheel-velocity fields did respond, however:
+the left and right channels ranged from -20 to +18 and -20 to +17 respectively,
+with nonzero measurements during every driven leg.  This selects host-side
+integration of the raw wheel measurements rather than attempting to enable or
+trust the opaque firmware pose integrator.
+
+A timestamp-clipped trapezoidal integration of the mean left/right velocity
+over the four measured legs gives a least-squares calibration of
+`-0.007621337662870547 m/(tick*s)`.  When applied back to this calibration run,
+the 3 ft outbound, 6 ft, and 3 ft return absolute-position errors are 0.0392 m,
+0.0201 m, and 0.0267 m; return closure is 0.0289 m.  Maximum left/right distance
+disagreement is 0.0067 m.  These values meet the numerical gates, but they are
+not an independent validation because this same run selected the scale.
+
+The next physical gate is fixed before further implementation: keep the same
+heading and drive `0--2--5--2--0 ft`, returning backward, at drive command 0.15
+on hard floor.  Use the calibration above unchanged.  Require transport to
+pass, each nonzero absolute position to remain within 0.05 m per measured
+meter, return closure no greater than 0.05 m, and left/right disagreement no
+greater than 0.05 m.  A pass authorizes the configurable wheel-translation plus
+Phidget-yaw ROS 2 odometry candidate.  A failure does not authorize fusion and
+must be attributed to scale variability, velocity semantics, slip, stopping
+ground truth, or dropout before another mapping run.
+
 ### Branch A: sensor/timing defect
 
 Timestamp scan boundaries in the serial reader, preserve raw received order,
