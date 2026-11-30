@@ -3,6 +3,7 @@ import importlib.util
 import math
 import contextlib
 import io
+import sys
 import types
 from pathlib import Path
 import tempfile
@@ -238,7 +239,13 @@ class ImuYawOdometryTest(unittest.TestCase):
     def test_python36_syntax(self):
         for path in (CORE, NODE, SESSION,
                      ROOT / "local_nodes" / "phidget_imu_publisher.py"):
-            ast.parse(path.read_text(encoding="utf-8"), feature_version=(3, 6))
+            source = path.read_text(encoding="utf-8")
+            if sys.version_info >= (3, 8):
+                ast.parse(source, feature_version=(3, 6))
+            else:
+                # Python 3.6 validates its own grammar directly and does not
+                # expose ast.parse(feature_version=...).
+                ast.parse(source)
 
 
 if __name__ == "__main__":
