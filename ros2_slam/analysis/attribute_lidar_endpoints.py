@@ -398,7 +398,8 @@ def analyze(database, results_json, output, resolution=0.05,
             laser_x=0.0, laser_y=0.0, laser_yaw=math.pi,
             stationary_median_scans=False, wheel_frames=None,
             wheel_velocity_scale=None, wheel_maximum_gap=0.10,
-            translation_topic="/odom_rf2o", yaw_topic="/odom_rf2o"):
+            translation_topic="/odom_rf2o", yaw_topic="/odom_rf2o",
+            deskew_scans=True):
     output = Path(output).resolve()
     if output.exists():
         raise AttributionError("Output already exists: {}".format(output))
@@ -489,7 +490,7 @@ def analyze(database, results_json, output, resolution=0.05,
 
             raw_points = world_endpoints(
                 scan, end_pose, laser_x, laser_y, laser_yaw, maximum_range)
-            corrected_scan = deskewer.deskew(scan)
+            corrected_scan = deskewer.deskew(scan) if deskew_scans else scan
             corrected_points = world_endpoints(
                 corrected_scan, end_pose, laser_x, laser_y, laser_yaw,
                 maximum_range)
@@ -596,6 +597,8 @@ def analyze(database, results_json, output, resolution=0.05,
             "pose_source": pose_source,
             "translation_topic": translation_topic,
             "yaw_topic": yaw_topic,
+            "projection_scan_policy": (
+                "deskewed" if deskew_scans else "recorded_raw"),
             "wheel_pose": wheel_pose_summary,
             "resolution_m": resolution,
             "maximum_range_m": maximum_range,
@@ -727,6 +730,8 @@ def main(args=None):
     parser.add_argument("--wheel-maximum-gap", type=float, default=0.10)
     parser.add_argument("--translation-topic", default="/odom_rf2o")
     parser.add_argument("--yaw-topic", default="/odom_rf2o")
+    parser.add_argument("--raw-projection", action="store_true", help=(
+        "project the recorded scans exactly as the live mapper received them"))
     parsed = parser.parse_args(args)
     if parsed.rotation_threshold_degrees <= 0:
         parser.error("rotation threshold must be positive")
@@ -754,10 +759,12 @@ def main(args=None):
         wheel_velocity_scale=parsed.wheel_velocity_scale,
         wheel_maximum_gap=parsed.wheel_maximum_gap,
         translation_topic=parsed.translation_topic,
-        yaw_topic=parsed.yaw_topic)
+        yaw_topic=parsed.yaw_topic,
+        deskew_scans=not parsed.raw_projection)
     print("LIDAR_ENDPOINT_ATTRIBUTION " + json.dumps({
         "output": manifest["output"],
         "pose_source": manifest["pose_source"],
+        "projection_scan_policy": manifest["projection_scan_policy"],
         "wheel_pose": manifest["wheel_pose"],
         "turnaround_start_label": manifest["route"][
             "turnaround_start_label"],

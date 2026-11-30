@@ -500,7 +500,8 @@ not proof that scan matching recognized the loop.
 Do not run another physical route or tune wheel scale from this map.  The next
 gate is a read-only pose-only attribution on this exact replay database.  Pair
 the recorded IMU yaw once with `/odom_rf2o` wheel translation and once with
-`/odom_rf2o_raw` RF2O translation, then compare outbound/return endpoint
+`/odom_rf2o_raw` RF2O translation, project the unmodified scans that the live
+mapper actually received, then compare outbound/return endpoint
 overlap and bounded residual alignment.  If wheel translation materially
 improves repeat-pass consistency but the map remains blocked, translation is
 not the limiting subsystem and work moves to scan/self-return attribution and
