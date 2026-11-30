@@ -35,6 +35,16 @@ def session_method(name, namespace):
 
 
 class HallwayTrialTest(unittest.TestCase):
+    def test_named_process_uses_session_pair_list_and_requires_one_match(self):
+        imu = object()
+        rf2o = object()
+        processes = [('imu', imu), ('rf2o', rf2o)]
+        self.assertIs(runner.named_process(processes, 'rf2o'), rf2o)
+        with self.assertRaisesRegex(RuntimeError, 'found 0'):
+            runner.named_process(processes, 'missing')
+        with self.assertRaisesRegex(RuntimeError, 'found 2'):
+            runner.named_process(processes + [('rf2o', object())], 'rf2o')
+
     def test_replay_topic_set_command_and_readiness(self):
         topics = runner.replay_topics('imu_yaw')
         self.assertIn('/scan', topics)

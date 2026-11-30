@@ -30,6 +30,17 @@ REPLAY_TOPICS_BASE = (
 )
 
 
+def named_process(processes, requested_name):
+    """Return exactly one process from MappingSession's ordered pair list."""
+    matches = [process for name, process in processes
+               if name == requested_name]
+    if len(matches) != 1:
+        raise RuntimeError(
+            "Expected one {} process, found {}".format(
+                requested_name, len(matches)))
+    return matches[0]
+
+
 def replay_topics(odom_mode):
     if odom_mode not in ("imu_yaw", "wheel_imu_yaw", "rf2o"):
         raise ValueError("Unknown odometry mode")
@@ -726,7 +737,8 @@ def main():
                     return False
                 wait_for_rf2o_policies(
                     Path(self.process_log_paths['rf2o']),
-                    self.processes['rf2o'], args.rf2o_deadband)
+                    named_process(self.processes, 'rf2o'),
+                    args.rf2o_deadband)
                 require_lidar_reader(Path(self.process_log_paths['lidar']).read_text(), args.lidar_reader)
                 require_lidar_resampling(Path(self.process_log_paths['lidar']).read_text(),
                                          args.lidar_resampling)
@@ -736,8 +748,8 @@ def main():
                 if args.rf2o_deadband is not None:
                     print('RF2O estimate policy: PASS; deadband='+args.rf2o_deadband, flush=True)
                 if args.record_replay:
-                    recorder = next(process for name, process in self.processes
-                                    if name == 'replay_recorder')
+                    recorder = named_process(
+                        self.processes, 'replay_recorder')
                     wait_for_replay_ready(
                         Path(self.process_log_paths['replay_recorder']), topics, recorder)
                     print('Replay recorder: PASS; all requested topics subscribed', flush=True)
