@@ -591,6 +591,7 @@ class MappingSession(Node):
             "phidget_imu_publisher.py",
             "imu_yaw_odometry.py",
             "waveshare_wheel_odometry.py",
+            "capture_waveshare_encoder.py",
             "rf2o_laser_odometry_node",
             "sync_slam_toolbox_node",
             "online_sync_launch.py",

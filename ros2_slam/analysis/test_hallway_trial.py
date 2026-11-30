@@ -394,6 +394,10 @@ class HallwayTrialTest(unittest.TestCase):
         self.assertIn('odom_topic:=/odom_rf2o_raw', commands['rf2o'])
         self.assertIn('publish_tf:=false', commands['rf2o'])
 
+    def test_mapping_guard_detects_standalone_encoder_capture(self):
+        text = (ROOT / 'local_nodes' / 'mapping_session.py').read_text()
+        self.assertIn('"capture_waveshare_encoder.py"', text)
+
     def test_stale_during_motion_stops_and_restores_terminal(self):
         stopped, restored = [], []
         def reject(): raise RuntimeError('MOTION_DATA_STALE scan')
