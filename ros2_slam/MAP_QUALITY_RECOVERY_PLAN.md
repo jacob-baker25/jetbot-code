@@ -461,6 +461,20 @@ smoke after unit tests pass.  Require no synchronization fatal, a bounded
 pending queue that repeatedly drains, fresh fused output, zero recorder drops,
 and stationary preflight PASS before authorizing any route.
 
+The repeat stationary qualification passed at commit `752b450`.  During about
+160 seconds of wheel-node runtime, all 7,994 valid telemetry frames were
+integrated at approximately 50.0 Hz and 3,196 complete poses were published at
+the configured 20 Hz.  The maximum telemetry gap was 0.0478 seconds, with no
+parser, checksum, decode, discard, overflow, or fatal error.  Every five-second
+fusion status report showed zero or one pending pose, zero too-old drops, and
+published output no more than one message behind input.  The 148.3-second replay
+recording wrote every received message with zero drops or writer errors and a
+maximum queue occupancy of 15/4,096.  Scan/TF was 20/20, timing and stream
+freshness passed, and stationary start-to-final fused/SLAM motion was 0.000 m
+and -0.3 degrees.  This satisfies the stationary gate and authorizes exactly
+one controlled closed L-route; it does not yet qualify moving accuracy or map
+navigation.
+
 ### Branch A: sensor/timing defect
 
 Timestamp scan boundaries in the serial reader, preserve raw received order,
