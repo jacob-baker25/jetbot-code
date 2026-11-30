@@ -510,6 +510,33 @@ odometry; retain it as an independent comparator and return to the better
 translation source.  A full SLAM replay substitution is justified only after
 this cheaper Karto-free comparison identifies a meaningful difference.
 
+The exact raw-scan translation A/B at commit `af0b3db` rejects wheel
+translation as the map-quality solution.  With wheel translation, all-scan
+one-cell overlap was 95.97/91.92 percent outbound/return and the bounded
+symmetric minimum was 93.11 percent.  Pairing the same recorded IMU yaw with
+raw RF2O translation produced 96.39/92.42 percent and 93.21 percent.  At the
+actual 0.5 m/0.5 rad keyframe gate, wheel produced 42.10/33.28 percent
+one-cell overlap and a 45.69 percent bounded symmetric minimum; RF2O produced
+42.47/36.35 percent and 45.55 percent.  The small mixed differences are not a
+material wheel advantage, and RF2O is slightly stronger on most direct
+overlap measures.  Do not promote wheel translation or spend another route on
+it.  Preserve it as an independent comparator, and retain raw RF2O plus
+Phidget yaw as the working pose source unless later evidence changes this
+decision.
+
+The contrast between approximately 92--96 percent dense all-scan overlap and
+only 33--42 percent gated-keyframe overlap is now the primary lead.  Even the
+best bounded keyframe alignment, requiring roughly 0.11--0.14 m translation
+and 2 degrees rotation, aligns only about 45.6 percent of endpoint cells.  A
+weaker loop threshold would therefore invite false constraints rather than
+repairing the observations.  Before changing Karto loop policy, inspect the
+copied attribution images and quantify robot-fixed short returns by angular
+bin, especially around the two antennas reported in the laser plane.  Only if
+a stable contaminated sector is measured should an angular mask be replayed
+as a one-factor candidate.  If no such sector exists, proceed to raw scan
+ordering/timestamp validation against a controlled wall rather than further
+odometry work.
+
 ### Branch A: sensor/timing defect
 
 Timestamp scan boundaries in the serial reader, preserve raw received order,
