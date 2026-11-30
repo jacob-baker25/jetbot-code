@@ -56,9 +56,13 @@ class WheelOdometryArgumentsTest(unittest.TestCase):
                 "waveshare_wheel_odometry.py",
                 "wheel_imu_odometry_core.py",
                 "imu_yaw_odometry.py"):
-            ast.parse(
-                (ROOT / "local_nodes" / name).read_text(encoding="utf-8"),
-                feature_version=(3, 6))
+            source = (ROOT / "local_nodes" / name).read_text(encoding="utf-8")
+            if sys.version_info >= (3, 8):
+                ast.parse(source, feature_version=(3, 6))
+            else:
+                # Python 3.6 validates its own grammar directly and does not
+                # expose ast.parse(feature_version=...).
+                ast.parse(source)
 
 
 if __name__ == "__main__":
