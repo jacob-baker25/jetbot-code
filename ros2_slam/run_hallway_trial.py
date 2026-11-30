@@ -493,6 +493,27 @@ def require_estimate_policy(log, mode):
         raise RuntimeError('RF2O estimate-policy marker missing/mismatched; build/deploy candidate before trial')
 
 
+def wait_for_rf2o_policies(log_path, process, deadband_mode, timeout=20.0):
+    """Wait for RF2O to finish emitting its required startup markers."""
+    deadline = time.monotonic() + timeout
+    last_error = "RF2O log unavailable"
+    while time.monotonic() < deadline:
+        try:
+            log = log_path.read_text(errors="replace")
+            require_pyramid_policy(log)
+            if deadband_mode is not None:
+                require_estimate_policy(log, deadband_mode)
+            return
+        except (IOError, OSError, RuntimeError) as exc:
+            last_error = str(exc)
+        if process.poll() is not None:
+            raise RuntimeError(
+                "RF2O exited before policy readiness; inspect {} ({})".format(
+                    log_path, last_error))
+        time.sleep(0.1)
+    raise RuntimeError("RF2O policy readiness timed out: " + last_error)
+
+
 def rf2o_logging_command(command, level):
     if level not in ('info', 'warn'):
         raise ValueError('RF2O logging comparison supports info or warn')
@@ -703,7 +724,9 @@ def main():
             def verify_odom_source(self):
                 if not super(TrialSession, self).verify_odom_source():
                     return False
-                require_pyramid_policy(Path(self.process_log_paths['rf2o']).read_text())
+                wait_for_rf2o_policies(
+                    Path(self.process_log_paths['rf2o']),
+                    self.processes['rf2o'], args.rf2o_deadband)
                 require_lidar_reader(Path(self.process_log_paths['lidar']).read_text(), args.lidar_reader)
                 require_lidar_resampling(Path(self.process_log_paths['lidar']).read_text(),
                                          args.lidar_resampling)
@@ -711,8 +734,6 @@ def main():
                 print('Lidar acquisition policy: PASS; mode='+args.lidar_reader, flush=True)
                 print('Lidar resampling policy: PASS; mode='+args.lidar_resampling, flush=True)
                 if args.rf2o_deadband is not None:
-                    require_estimate_policy(Path(self.process_log_paths['rf2o']).read_text(),
-                                            args.rf2o_deadband)
                     print('RF2O estimate policy: PASS; deadband='+args.rf2o_deadband, flush=True)
                 if args.record_replay:
                     recorder = next(process for name, process in self.processes

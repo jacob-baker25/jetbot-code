@@ -68,6 +68,34 @@ class HallwayTrialTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             runner.replay_topics('invalid')
 
+    def test_rf2o_policy_wait_handles_slow_start_and_early_exit(self):
+        marker_log = (
+            'RF2O_PYRAMID_POLICY version=1 '
+            'skip_rank_deficient_coarse=true require_finest=true\n'
+            'RF2O_ESTIMATE_POLICY version=1 '
+            'reference_max_s=0.35 deadband=off\n')
+        with tempfile.TemporaryDirectory() as directory:
+            log_path = Path(directory) / 'rf2o.log'
+            log_path.write_text('')
+            polls = []
+
+            def delayed_poll():
+                polls.append(True)
+                if len(polls) == 2:
+                    log_path.write_text(marker_log)
+                return None
+
+            runner.wait_for_rf2o_policies(
+                log_path, types.SimpleNamespace(poll=delayed_poll),
+                'off', timeout=1.0)
+            self.assertGreaterEqual(len(polls), 2)
+
+            log_path.write_text('startup failed\n')
+            exited = types.SimpleNamespace(poll=lambda: 1)
+            with self.assertRaisesRegex(RuntimeError, 'exited before policy'):
+                runner.wait_for_rf2o_policies(
+                    log_path, exited, 'off', timeout=0.1)
+
     def test_replay_capture_is_validated_and_archived_in_ram(self):
         with tempfile.TemporaryDirectory() as directory:
             base = Path(directory)
