@@ -1,6 +1,8 @@
 import importlib.util
+import json
 import math
 from pathlib import Path
+import sqlite3
 import unittest
 
 
@@ -124,6 +126,43 @@ class LidarDeskewTest(unittest.TestCase):
         self.assertIs(result, value)
         self.assertEqual(deskewer.summary()["scans_without_coverage"], 1)
         self.assertEqual(deskewer.summary()["scans_corrected"], 0)
+
+    def test_pose_samples_can_combine_translation_and_yaw_topics(self):
+        connection = sqlite3.connect(":memory:")
+        connection.execute(
+            "CREATE TABLE messages (sequence INTEGER, topic TEXT, payload TEXT)")
+
+        def payload(stamp, x, yaw):
+            seconds = int(stamp)
+            nanoseconds = int(round((stamp - seconds) * 1000000000))
+            return json.dumps({
+                "header": {"sec": seconds, "nanosec": nanoseconds},
+                "position": {"x": x, "y": 2.0 * x, "z": 0.0},
+                "orientation": {
+                    "x": 0.0, "y": 0.0,
+                    "z": math.sin(yaw / 2.0),
+                    "w": math.cos(yaw / 2.0),
+                },
+            })
+
+        rows = [
+            (1, "/translation", payload(1.0, 10.0, -1.0)),
+            (2, "/yaw", payload(0.5, 100.0, 0.0)),
+            (3, "/yaw", payload(1.5, 100.0, 1.0)),
+            (4, "/translation", payload(1.5, 20.0, -1.0)),
+            (5, "/translation", payload(2.0, 30.0, -1.0)),
+            (6, "/yaw", payload(2.0, 100.0, 2.0)),
+        ]
+        connection.executemany(
+            "INSERT INTO messages(sequence, topic, payload) VALUES (?, ?, ?)",
+            rows)
+        samples = self.module.pose_samples_from_topics(
+            connection, "/translation", "/yaw")
+        self.assertEqual(len(samples), 3)
+        self.assertEqual([sample[1] for sample in samples], [10.0, 20.0, 30.0])
+        self.assertAlmostEqual(samples[0][3], 0.5)
+        self.assertAlmostEqual(samples[1][3], 1.0)
+        self.assertAlmostEqual(samples[2][3], 2.0)
 
 
 if __name__ == "__main__":

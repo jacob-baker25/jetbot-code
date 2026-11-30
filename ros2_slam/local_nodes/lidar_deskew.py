@@ -77,12 +77,12 @@ class PoseTimeline(object):
         )
 
 
-def pose_samples_from_connection(connection):
+def odometry_samples_from_connection(connection, topic):
     import json
     samples = []
     for encoded, in connection.execute(
-            "SELECT payload FROM messages WHERE topic='/odom_rf2o' "
-            "ORDER BY sequence"):
+            "SELECT payload FROM messages WHERE topic=? ORDER BY sequence",
+            (topic,)):
         payload = json.loads(encoded)
         samples.append((
             stamp_seconds(payload["header"]),
@@ -91,6 +91,36 @@ def pose_samples_from_connection(connection):
             quaternion_yaw(payload["orientation"]),
         ))
     return samples
+
+
+def pose_samples_from_topics(connection, translation_topic="/odom_rf2o",
+                             yaw_topic="/odom_rf2o"):
+    """Combine recorded planar translation and yaw without changing either.
+
+    This supports a controlled pose-only comparison: the same recorded IMU
+    yaw can be paired once with fused wheel translation and once with raw RF2O
+    translation. Samples are emitted at translation-topic stamps for which the
+    selected yaw topic has coverage.
+    """
+    translation_samples = odometry_samples_from_connection(
+        connection, translation_topic)
+    if translation_topic == yaw_topic:
+        return translation_samples
+    yaw_samples = odometry_samples_from_connection(connection, yaw_topic)
+    yaw_timeline = PoseTimeline(yaw_samples)
+    combined = []
+    for stamp, x, y, unused_yaw in translation_samples:
+        if yaw_timeline.covers(stamp, stamp):
+            unused_x, unused_y, yaw = yaw_timeline.interpolate(stamp)
+            combined.append((stamp, x, y, yaw))
+    if len(combined) < 2:
+        raise DeskewError(
+            "Translation and yaw topics have insufficient shared coverage")
+    return combined
+
+
+def pose_samples_from_connection(connection):
+    return pose_samples_from_topics(connection)
 
 
 def _rotate(x, y, yaw):

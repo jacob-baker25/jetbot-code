@@ -475,6 +475,40 @@ and -0.3 degrees.  This satisfies the stationary gate and authorizes exactly
 one controlled closed L-route; it does not yet qualify moving accuracy or map
 navigation.
 
+The authorized closed L-route completed at commit `a3aba65`.  The operator
+reported only slight drift, one small heading correction on the return, no
+collision or manual repositioning, and physical closure within a few
+centimeters with a small residual left turn.  Transport evidence is valid:
+wheel telemetry remained near 50 Hz, the fused wheel/IMU pose published at
+20 Hz, timing and stream freshness passed, and the replay recorder wrote every
+message with zero drops or writer errors.  Fused wheel/IMU closure was 0.037 m
+and 6.0 degrees; raw RF2O closure was about 0.013 m and 5.3 degrees; SLAM
+closure was 0.139 m and 8.4 degrees.  The physical first segment after the
+first 90-degree turn was shorter than the nominal one-foot spacing, so this
+capture is valid for immutable same-input A/B analysis but not exact geometric
+ground truth for every checkpoint.
+
+The wheel candidate did not by itself produce a navigable map.  The raster
+still contains duplicated wall bands, radial artifacts, and false barriers.
+Karto created 29 states, accepted 12 sequential corrections, rejected 15 at
+the 0.05 m translation guard, rejected one for low response, and logged no
+loop closure.  Rejected matches requested an average 0.143 m translation
+correction, while accepted matches averaged 0.006 m.  This means the guard is
+working as intended and the close final pose is primarily odometric evidence,
+not proof that scan matching recognized the loop.
+
+Do not run another physical route or tune wheel scale from this map.  The next
+gate is a read-only pose-only attribution on this exact replay database.  Pair
+the recorded IMU yaw once with `/odom_rf2o` wheel translation and once with
+`/odom_rf2o_raw` RF2O translation, then compare outbound/return endpoint
+overlap and bounded residual alignment.  If wheel translation materially
+improves repeat-pass consistency but the map remains blocked, translation is
+not the limiting subsystem and work moves to scan/self-return attribution and
+keyframe/loop policy.  If it is neutral or worse, do not promote wheel
+odometry; retain it as an independent comparator and return to the better
+translation source.  A full SLAM replay substitution is justified only after
+this cheaper Karto-free comparison identifies a meaningful difference.
+
 ### Branch A: sensor/timing defect
 
 Timestamp scan boundaries in the serial reader, preserve raw received order,

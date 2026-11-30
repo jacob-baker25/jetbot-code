@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "local_nodes"))
 
 from lidar_deskew import (  # noqa: E402
-    PoseTimeline, ScanDeskewer, pose_samples_from_connection, stamp_seconds)
+    PoseTimeline, ScanDeskewer, pose_samples_from_topics, stamp_seconds)
 from stationary_scan_aggregation import (  # noqa: E402
     StationaryMedianScanSelector)
 from wheel_imu_pose import (  # noqa: E402
@@ -397,7 +397,8 @@ def analyze(database, results_json, output, resolution=0.05,
             keyframe_minimum_hits=1,
             laser_x=0.0, laser_y=0.0, laser_yaw=math.pi,
             stationary_median_scans=False, wheel_frames=None,
-            wheel_velocity_scale=None, wheel_maximum_gap=0.10):
+            wheel_velocity_scale=None, wheel_maximum_gap=0.10,
+            translation_topic="/odom_rf2o", yaw_topic="/odom_rf2o"):
     output = Path(output).resolve()
     if output.exists():
         raise AttributionError("Output already exists: {}".format(output))
@@ -410,7 +411,8 @@ def analyze(database, results_json, output, resolution=0.05,
     output.mkdir(parents=True)
     try:
         recorded_timeline = PoseTimeline(
-            pose_samples_from_connection(connection))
+            pose_samples_from_topics(
+                connection, translation_topic, yaw_topic))
         wheel_pose_summary = None
         if wheel_frames is not None:
             if wheel_velocity_scale is None:
@@ -426,7 +428,8 @@ def analyze(database, results_json, output, resolution=0.05,
                 raise AttributionError(
                     "wheel frames are required with wheel velocity scale")
             timeline = recorded_timeline
-            pose_source = "recorded_imu_yaw_rf2o_translation"
+            pose_source = "translation={} yaw={}".format(
+                translation_topic, yaw_topic)
         stationary_selector = None
         if stationary_median_scans:
             stationary_selector = StationaryMedianScanSelector.from_connection(
@@ -591,6 +594,8 @@ def analyze(database, results_json, output, resolution=0.05,
             "results_json": str(Path(results_json).resolve()),
             "output": str(output),
             "pose_source": pose_source,
+            "translation_topic": translation_topic,
+            "yaw_topic": yaw_topic,
             "wheel_pose": wheel_pose_summary,
             "resolution_m": resolution,
             "maximum_range_m": maximum_range,
@@ -720,6 +725,8 @@ def main(args=None):
     parser.add_argument("--wheel-frames", type=Path)
     parser.add_argument("--wheel-velocity-scale", type=float)
     parser.add_argument("--wheel-maximum-gap", type=float, default=0.10)
+    parser.add_argument("--translation-topic", default="/odom_rf2o")
+    parser.add_argument("--yaw-topic", default="/odom_rf2o")
     parsed = parser.parse_args(args)
     if parsed.rotation_threshold_degrees <= 0:
         parser.error("rotation threshold must be positive")
@@ -745,7 +752,9 @@ def main(args=None):
         stationary_median_scans=parsed.stationary_median_scans,
         wheel_frames=parsed.wheel_frames,
         wheel_velocity_scale=parsed.wheel_velocity_scale,
-        wheel_maximum_gap=parsed.wheel_maximum_gap)
+        wheel_maximum_gap=parsed.wheel_maximum_gap,
+        translation_topic=parsed.translation_topic,
+        yaw_topic=parsed.yaw_topic)
     print("LIDAR_ENDPOINT_ATTRIBUTION " + json.dumps({
         "output": manifest["output"],
         "pose_source": manifest["pose_source"],
