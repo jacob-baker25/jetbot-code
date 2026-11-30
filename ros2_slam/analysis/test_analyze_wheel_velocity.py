@@ -58,6 +58,16 @@ class WheelVelocityAnalysisTest(unittest.TestCase):
             integrated["segments"], [0.0, 1.0, 0.0])
         self.assertAlmostEqual(
             calibration["meters_per_tick_second"], -0.1)
+        self.assertAlmostEqual(
+            calibration["directional_scale_estimates"]["positive"]
+            ["meters_per_tick_second"], -0.1)
+        self.assertAlmostEqual(
+            calibration["directional_scale_estimates"]["negative"]
+            ["meters_per_tick_second"], -0.1)
+        self.assertEqual(len(calibration["leave_one_segment_out"]), 2)
+        self.assertTrue(all(
+            row["absolute_error_m"] == 0.0
+            for row in calibration["leave_one_segment_out"]))
         qualification = analysis.evaluate(
             integrated, [0.0, 1.0, 0.0], -0.1)
         self.assertTrue(qualification["passed"])

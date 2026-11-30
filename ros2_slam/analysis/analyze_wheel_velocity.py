@@ -101,9 +101,36 @@ def fit_scale(segments, expected_positions_m):
             observations.append((raw, expected_delta))
     if not observations:
         raise ValueError("no moving calibration segments")
-    denominator = sum(raw * raw for raw, unused in observations)
-    scale = sum(raw * expected for raw, expected in observations) / denominator
+    def fit(values):
+        denominator = sum(raw * raw for raw, unused in values)
+        return sum(raw * expected for raw, expected in values) / denominator
+
+    scale = fit(observations)
     individual = [expected / raw for raw, expected in observations]
+    leave_one_out = []
+    if len(observations) > 1:
+        for held_index, (held_raw, held_expected) in enumerate(observations):
+            training = [row for index, row in enumerate(observations)
+                        if index != held_index]
+            held_scale = fit(training)
+            predicted = held_raw * held_scale
+            leave_one_out.append({
+                "held_moving_segment": held_index,
+                "fitted_scale": held_scale,
+                "expected_delta_m": held_expected,
+                "predicted_delta_m": predicted,
+                "absolute_error_m": abs(predicted - held_expected),
+            })
+    directional = {}
+    for label, predicate in (
+            ("positive", lambda value: value > 0.0),
+            ("negative", lambda value: value < 0.0)):
+        selected = [row for row in observations if predicate(row[1])]
+        if selected:
+            directional[label] = {
+                "moving_segments": len(selected),
+                "meters_per_tick_second": fit(selected),
+            }
     return {
         "meters_per_tick_second": scale,
         "moving_segments": len(observations),
@@ -111,6 +138,8 @@ def fit_scale(segments, expected_positions_m):
         "individual_scale_mean": statistics.mean(individual),
         "individual_scale_stdev": (
             statistics.stdev(individual) if len(individual) > 1 else 0.0),
+        "leave_one_segment_out": leave_one_out,
+        "directional_scale_estimates": directional,
         "calibration_only": True,
     }
 
