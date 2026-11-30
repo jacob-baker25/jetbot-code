@@ -9,6 +9,28 @@ class WheelIntegrationError(RuntimeError):
     pass
 
 
+class PeriodicPublishGate(object):
+    """Bound output rate without dropping any samples from integration."""
+
+    def __init__(self, rate_hz):
+        if not math.isfinite(rate_hz) or rate_hz <= 0.0:
+            raise ValueError("publish rate must be finite and positive")
+        self.period_s = 1.0 / float(rate_hz)
+        self.next_publish_s = None
+
+    def ready(self, timestamp_s):
+        if not math.isfinite(timestamp_s):
+            raise ValueError("publish timestamp must be finite")
+        if self.next_publish_s is None:
+            self.next_publish_s = timestamp_s + self.period_s
+            return True
+        if timestamp_s >= self.next_publish_s:
+            while self.next_publish_s <= timestamp_s:
+                self.next_publish_s += self.period_s
+            return True
+        return False
+
+
 def wrapped_delta(first, second):
     return math.atan2(math.sin(second - first), math.cos(second - first))
 

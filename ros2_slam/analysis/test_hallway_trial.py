@@ -382,6 +382,7 @@ class HallwayTrialTest(unittest.TestCase):
             WHEEL_SERIAL_PORT='/dev/wheel',
             WHEEL_VELOCITY_SCALE=-0.0076,
             WHEEL_MAXIMUM_GAP=.1,
+            WHEEL_PUBLISH_RATE=20.0,
         )
         session_method('start_stack', namespace)(node)
         self.assertEqual(started, [
@@ -389,6 +390,7 @@ class HallwayTrialTest(unittest.TestCase):
             'slam', 'rf2o', 'scan_delay'])
         self.assertIn('--port /dev/wheel', commands['wheel_odom'])
         self.assertIn('--velocity-scale -0.0076', commands['wheel_odom'])
+        self.assertIn('--publish-rate 20.0', commands['wheel_odom'])
         self.assertIn('--raw-odom-topic /odom_wheel_raw',
                       commands['imu_yaw_odom'])
         self.assertIn('odom_topic:=/odom_rf2o_raw', commands['rf2o'])

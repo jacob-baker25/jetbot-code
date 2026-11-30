@@ -433,7 +433,7 @@ manifest.  Existing `rf2o` and `imu_yaw` modes are unchanged.
 
 Before another route, run one stationary startup/shutdown smoke test.  It must
 show the wheel source and fused source readiness markers, at least 45 Hz wheel
-updates, no runtime parser/decode errors, no gap above 0.10 seconds, fresh
+telemetry, no runtime parser/decode errors, no gap above 0.10 seconds, fresh
 `/odom_wheel_raw` and `/odom_rf2o`, and negligible stationary drift.  If that
 passes, capture exactly one controlled L-route with this mode and the existing
 strict matcher, retaining the replay database.  Compare wheel candidate,
@@ -441,6 +441,25 @@ RF2O comparator, pose-only endpoint attribution, false barriers, and 0.16 m
 clearance connectivity.  Continue only if pose-only repeat-pass agreement and
 navigation connectivity materially improve without degrading closure; do not
 tune the wheel scale from the mapping result.
+
+The first stationary smoke attempt exposed a transport scheduling defect rather
+than a sensor or estimator failure.  Wheel telemetry remained clean at 50.13 Hz
+with a 0.0457-second maximum gap, the Phidget published 2,785 samples without a
+source gap above 0.10 seconds, and the replay recorder had zero drops or writer
+errors.  The fusion node nevertheless stopped after its single-threaded
+Eloquent executor accumulated 45 wheel messages: the oldest wheel stamp was
+only 0.0158 seconds newer than the newest IMU stamp, showing that valid queued
+IMU callbacks had fallen behind the equally fast wheel publisher.
+
+The bounded repair continues integrating every approximately 50 Hz telemetry
+frame but publishes the complete accumulated wheel pose at a configurable
+20 Hz.  This does not decimate the distance calculation; it reduces only ROS
+callback and recording load while leaving the 50 Hz telemetry qualification and
+strict gap checks intact.  The publish rate is validated, passed explicitly to
+the source process, and stored in both manifests.  Repeat only the stationary
+smoke after unit tests pass.  Require no synchronization fatal, a bounded
+pending queue that repeatedly drains, fresh fused output, zero recorder drops,
+and stationary preflight PASS before authorizing any route.
 
 ### Branch A: sensor/timing defect
 

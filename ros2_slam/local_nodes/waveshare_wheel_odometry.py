@@ -10,7 +10,8 @@ import time
 
 from waveshare_encoder_protocol import (
     FrameParser, TELEMETRY_FRAME_SIZE, TELEMETRY_FRAME_TYPE, decode_telemetry)
-from wheel_imu_odometry_core import WheelIntegrationError, WheelYawIntegrator
+from wheel_imu_odometry_core import (
+    PeriodicPublishGate, WheelIntegrationError, WheelYawIntegrator)
 
 
 OUTPUT_TOPIC = "/odom_wheel_raw"
@@ -26,6 +27,7 @@ def parse_args(argv=None):
     parser.add_argument("--velocity-scale", type=float, required=True)
     parser.add_argument("--maximum-gap", type=float, default=0.10)
     parser.add_argument("--stale-timeout", type=float, default=0.20)
+    parser.add_argument("--publish-rate", type=float, default=20.0)
     parsed = parser.parse_args(argv)
     if not math.isfinite(parsed.velocity_scale) or parsed.velocity_scale == 0:
         parser.error("velocity scale must be finite and nonzero")
@@ -37,6 +39,9 @@ def parse_args(argv=None):
         parser.error("stale timeout must be greater than maximum gap")
     if parsed.baud <= 0:
         parser.error("baud must be positive")
+    if (not math.isfinite(parsed.publish_rate)
+            or not 5.0 <= parsed.publish_rate <= 50.0):
+        parser.error("publish rate must be within 5..50 Hz")
     return parsed
 
 
@@ -62,10 +67,12 @@ def main(argv=None):
     parser = FrameParser()
     integrator = WheelYawIntegrator(
         args.velocity_scale, maximum_gap_s=args.maximum_gap)
+    publish_gate = PeriodicPublishGate(args.publish_rate)
     started = time.monotonic()
     first_frame = None
     last_frame = None
     frames = 0
+    published = 0
     decode_failures = 0
     ready = False
     fatal = None
@@ -79,8 +86,9 @@ def main(argv=None):
             port=args.port, baudrate=args.baud, timeout=0.02)
         node.get_logger().info(
             "WHEEL_RAW_ODOM_START version=1 mode=receive_only "
-            "port={} baud={} scale={} maximum_gap_s={}".format(
-                args.port, args.baud, args.velocity_scale, args.maximum_gap))
+            "port={} baud={} scale={} maximum_gap_s={} publish_rate_hz={}".format(
+                args.port, args.baud, args.velocity_scale, args.maximum_gap,
+                args.publish_rate))
         while rclpy.ok():
             rclpy.spin_once(node, timeout_sec=0.0)
             first_byte = serial_port.read(1)
@@ -119,15 +127,17 @@ def main(argv=None):
                         }
                         startup_decode_failures = decode_failures
                     last_frame = receipt
-                    message = Odometry()
-                    set_stamp(message, node.get_clock().now().nanoseconds)
-                    message.header.frame_id = "odom"
-                    message.child_frame_id = "base_link"
-                    message.pose.pose.position.x = x
-                    message.pose.pose.position.y = y
-                    message.pose.pose.orientation.w = 1.0
-                    message.twist.twist.linear.x = integrator.linear_velocity()
-                    publisher.publish(message)
+                    if publish_gate.ready(receipt):
+                        message = Odometry()
+                        set_stamp(message, node.get_clock().now().nanoseconds)
+                        message.header.frame_id = "odom"
+                        message.child_frame_id = "base_link"
+                        message.pose.pose.position.x = x
+                        message.pose.pose.position.y = y
+                        message.pose.pose.orientation.w = 1.0
+                        message.twist.twist.linear.x = integrator.linear_velocity()
+                        publisher.publish(message)
+                        published += 1
                     if (not ready and frames >= 50
                             and receipt - first_frame >= 1.0):
                         ready = True
@@ -166,9 +176,10 @@ def main(argv=None):
                 elapsed = max(now - first_frame, 1e-9) if first_frame else 0.0
                 node.get_logger().info(
                     "WHEEL_RAW_ODOM_STATUS frames={} rate_hz={:.3f} "
-                    "ready={} x={:.4f} parser={}".format(
+                    "published={} publish_rate_hz={} ready={} x={:.4f} "
+                    "parser={}".format(
                         frames, frames / elapsed if elapsed else 0.0,
-                        ready, integrator.x,
+                        published, args.publish_rate, ready, integrator.x,
                         json.dumps(parser.summary(), sort_keys=True)))
                 next_report = now + 5.0
     except KeyboardInterrupt:
@@ -184,6 +195,8 @@ def main(argv=None):
             "port": args.port,
             "baud": args.baud,
             "frames": frames,
+            "published": published,
+            "configured_publish_rate_hz": args.publish_rate,
             "decode_failures": decode_failures,
             "ready": ready,
             "fatal": fatal,

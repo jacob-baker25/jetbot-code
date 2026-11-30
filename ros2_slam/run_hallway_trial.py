@@ -559,6 +559,8 @@ def main():
         help='Calibrated m/(raw wheel velocity tick*s) for wheel_imu_yaw')
     parser.add_argument('--wheel-maximum-gap', type=float, default=0.10,
         help='Fatal wheel telemetry gap threshold in seconds')
+    parser.add_argument('--wheel-publish-rate', type=float, default=20.0,
+        help='Wheel raw odometry publication rate in Hz, 5..50')
     args = parser.parse_args()
     if not 0<=args.lidar_input_scans<=1200:
         parser.error('--lidar-input-scans must be 0..1200')
@@ -570,6 +572,9 @@ def main():
     if (not math.isfinite(args.wheel_maximum_gap)
             or not 0.02 <= args.wheel_maximum_gap <= 0.50):
         parser.error('--wheel-maximum-gap must be within 0.02..0.50 seconds')
+    if (not math.isfinite(args.wheel_publish_rate)
+            or not 5.0 <= args.wheel_publish_rate <= 50.0):
+        parser.error('--wheel-publish-rate must be within 5..50 Hz')
     if not args.wheel_port.startswith('/dev/') or any(
             value in args.wheel_port for value in (' ', '\n', '\r')):
         parser.error('--wheel-port must be a /dev path without whitespace')
@@ -631,6 +636,7 @@ def main():
                     "velocity_scale_m_per_tick_second": (
                         args.wheel_velocity_scale),
                     "maximum_gap_s": args.wheel_maximum_gap,
+                    "publish_rate_hz": args.wheel_publish_rate,
                 },
                 "start_unix": time.time(), "source_sha256": hashes,
                 "source_directory": str(package), "output_directory": str(root),
@@ -667,6 +673,7 @@ def main():
         session.WHEEL_SERIAL_PORT = args.wheel_port
         session.WHEEL_VELOCITY_SCALE = args.wheel_velocity_scale
         session.WHEEL_MAXIMUM_GAP = args.wheel_maximum_gap
+        session.WHEEL_PUBLISH_RATE = args.wheel_publish_rate
         base = session.MappingSession
 
         class TrialSession(base):

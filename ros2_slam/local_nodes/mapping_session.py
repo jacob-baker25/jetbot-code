@@ -71,6 +71,7 @@ WHEEL_SERIAL_PORT = (
     "usb-TinyUSB_TinyUSB_Device_123456-if00")
 WHEEL_VELOCITY_SCALE = -0.007621337662870547
 WHEEL_MAXIMUM_GAP = 0.10
+WHEEL_PUBLISH_RATE = 20.0
 IMU_AIDED_ODOM_MODES = ("imu_yaw", "wheel_imu_yaw")
 
 
@@ -1069,12 +1070,14 @@ class MappingSession(Node):
                     "wheel_odom",
                     (
                         "python3 -u {}/waveshare_wheel_odometry.py "
-                        "--port {} --velocity-scale {} --maximum-gap {}"
+                        "--port {} --velocity-scale {} --maximum-gap {} "
+                        "--publish-rate {}"
                     ).format(
                         LOCAL_NODES,
                         shlex.quote(WHEEL_SERIAL_PORT),
                         WHEEL_VELOCITY_SCALE,
                         WHEEL_MAXIMUM_GAP,
+                        WHEEL_PUBLISH_RATE,
                     )
                 )
                 time.sleep(1.0)
@@ -2580,6 +2583,7 @@ class MappingSession(Node):
                         "velocity_scale_m_per_tick_second": (
                             WHEEL_VELOCITY_SCALE),
                         "maximum_wheel_gap_s": WHEEL_MAXIMUM_GAP,
+                        "wheel_publish_rate_hz": WHEEL_PUBLISH_RATE,
                         "wheel_raw_odom_topic": "/odom_wheel_raw",
                         "rf2o_comparator_topic": "/odom_rf2o_raw",
                         "output_odom_topic": "/odom_rf2o",
