@@ -208,6 +208,8 @@ def parser():
     result.add_argument("--maximum-scan-translation-meters", type=float)
     result.add_argument("--deskew-scans", action="store_true")
     result.add_argument("--stationary-median-scans", action="store_true")
+    result.add_argument(
+        "--correct-lidar-publish-delay", action="store_true")
     result.add_argument("--laser-x", type=float, default=0.0)
     result.add_argument("--laser-y", type=float, default=0.0)
     result.add_argument("--laser-z", type=float, default=0.1778)
@@ -230,6 +232,7 @@ def main(args=None):
         parsed.maximum_scan_rotation_degrees is not None,
         parsed.maximum_scan_translation_meters is not None,
         bool(parsed.stationary_median_scans),
+        bool(parsed.correct_lidar_publish_delay),
     ))
     if selected_scan_policies > 1:
         parser().error("scan replay policies are mutually exclusive")
@@ -284,6 +287,7 @@ def main(args=None):
             parsed.maximum_scan_translation_meters),
         "deskew_scans": parsed.deskew_scans,
         "stationary_median_scans": parsed.stationary_median_scans,
+        "correct_lidar_publish_delay": parsed.correct_lidar_publish_delay,
         "laser_transform": {
             "x": parsed.laser_x,
             "y": parsed.laser_y,
@@ -346,6 +350,8 @@ def main(args=None):
             ])
         if parsed.stationary_median_scans:
             player_command.append("--stationary-median-scans")
+        if parsed.correct_lidar_publish_delay:
+            player_command.append("--correct-lidar-publish-delay")
         player_rc, player_text = stream_process(
             player_command,
             output / "player.log")

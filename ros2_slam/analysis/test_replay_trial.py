@@ -82,6 +82,11 @@ class ReplayTrialTest(unittest.TestCase):
         self.assertTrue(parser.parse_args(common + [
             "--stationary-median-scans"
         ]).stationary_median_scans)
+        self.assertFalse(
+            parser.parse_args(common).correct_lidar_publish_delay)
+        self.assertTrue(parser.parse_args(common + [
+            "--correct-lidar-publish-delay"
+        ]).correct_lidar_publish_delay)
 
 
 if __name__ == "__main__":

@@ -254,18 +254,51 @@ class ReplayPlayerTest(unittest.TestCase):
         self.assertEqual(summary["scans_without_coverage"], 1)
         self.assertEqual(summary["filtered_scans"], 0)
 
+    def test_scan_timestamp_corrector_reconstructs_publish_delay(self):
+        connection = sqlite3.connect(":memory:")
+        connection.execute(
+            "CREATE TABLE messages (sequence INTEGER, topic TEXT, payload TEXT)")
+
+        def scan_payload(stamp, scan_time):
+            seconds = int(stamp)
+            nanoseconds = int(round((stamp - seconds) * 1000000000))
+            return json.dumps({
+                "header": {
+                    "sec": seconds, "nanosec": nanoseconds,
+                    "frame_id": "laser_frame",
+                },
+                "scan_time": scan_time,
+            })
+
+        connection.executemany(
+            "INSERT INTO messages VALUES (?, '/scan', ?)", [
+                (1, scan_payload(10.01, 1.0)),
+                (2, scan_payload(10.13, 0.1)),
+                (3, scan_payload(10.22, 0.1)),
+            ])
+        corrector = self.player.ScanTimestampCorrector.from_connection(
+            connection)
+        corrected = corrector.correct(json.loads(scan_payload(10.13, 0.1)))
+        self.assertEqual(corrected["header"]["sec"], 10)
+        self.assertEqual(corrected["header"]["nanosec"], 110000000)
+        self.assertEqual(corrector.summary()["corrected_delayed_scans"], 1)
+        self.assertAlmostEqual(
+            corrector.summary()["maximum_correction_s"], 0.02)
+
     def test_deskew_and_motion_filters_are_separate_opt_in_modes(self):
         source = (ROOT / "local_nodes" / "replay_player.py").read_text(
             encoding="utf-8")
         self.assertIn('parser.add_argument("--deskew-scans"', source)
         self.assertIn(
             'parser.add_argument("--stationary-median-scans"', source)
+        self.assertIn('"--correct-lidar-publish-delay"', source)
         self.assertIn(
             'parser.add_argument("--maximum-scan-translation-meters"', source)
         self.assertIn('"scan_translation_filter":', source)
         self.assertIn('"scan_deskew":', source)
         self.assertIn("deskewer.deskew(payload)", source)
         self.assertIn('"stationary_median_scans":', source)
+        self.assertIn('"scan_timestamp_correction":', source)
 
 
 if __name__ == "__main__":

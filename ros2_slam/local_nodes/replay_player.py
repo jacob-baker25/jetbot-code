@@ -102,6 +102,86 @@ def quaternion_yaw(value):
                      + float(value["z"]) ** 2))
 
 
+class ScanTimestampCorrector(object):
+    """Move scan stamps from post-conversion publish time toward scan end.
+
+    The recovered per-scan conversion delays are lower bounds because their
+    unknown common constant is selected so the minimum delay is zero.
+    """
+
+    def __init__(self, corrections_ns):
+        if not corrections_ns:
+            raise ReplayFormatError(
+                "Scan timestamp correction requires recorded /scan messages")
+        self.corrections_ns = dict(corrections_ns)
+        self.matched = 0
+        self.maximum_correction_ns = max(self.corrections_ns.values())
+
+    @classmethod
+    def from_connection(cls, connection):
+        rows = []
+        for encoded, in connection.execute(
+                "SELECT payload FROM messages WHERE topic='/scan' "
+                "ORDER BY sequence"):
+            payload = json.loads(encoded)
+            header = payload["header"]
+            stamp_ns = (int(header["sec"]) * NANOSECONDS
+                        + int(header["nanosec"]))
+            rows.append((
+                (int(header["sec"]), int(header["nanosec"])),
+                stamp_ns,
+                float(payload["scan_time"])))
+        if len(rows) < 3:
+            raise ReplayFormatError(
+                "Scan timestamp correction requires at least three scans")
+        relative_ns = [0]
+        for previous, current in zip(rows, rows[1:]):
+            header_interval_ns = current[1] - previous[1]
+            scan_time_ns = int(round(current[2] * NANOSECONDS))
+            relative_ns.append(
+                relative_ns[-1] + header_interval_ns - scan_time_ns)
+        shift_ns = -min(relative_ns)
+        corrections = {}
+        for row, relative in zip(rows, relative_ns):
+            key = row[0]
+            if key in corrections:
+                raise ReplayFormatError("Duplicate recorded scan stamp")
+            corrections[key] = relative + shift_ns
+        return cls(corrections)
+
+    def correct(self, payload):
+        header = payload["header"]
+        key = (int(header["sec"]), int(header["nanosec"]))
+        if key not in self.corrections_ns:
+            raise ReplayFormatError(
+                "Delayed scan has no matching raw scan timestamp")
+        original_ns = key[0] * NANOSECONDS + key[1]
+        corrected_ns = original_ns - self.corrections_ns[key]
+        if corrected_ns < 0:
+            raise ReplayFormatError("Corrected scan stamp is negative")
+        corrected = dict(payload)
+        corrected_header = dict(header)
+        corrected_header["sec"], corrected_header["nanosec"] = divmod(
+            corrected_ns, NANOSECONDS)
+        corrected["header"] = corrected_header
+        self.matched += 1
+        return corrected
+
+    def summary(self):
+        values = [value / float(NANOSECONDS)
+                  for value in self.corrections_ns.values()]
+        return {
+            "model": "reconstructed_conversion_lower_bound",
+            "recorded_raw_scans": len(values),
+            "corrected_delayed_scans": self.matched,
+            "minimum_correction_s": min(values),
+            "median_correction_s": percentile(values, 0.50),
+            "p95_correction_s": percentile(values, 0.95),
+            "p99_correction_s": percentile(values, 0.99),
+            "maximum_correction_s": max(values),
+        }
+
+
 class ScanRotationFilter(object):
     """Reject scans whose acquisition spans excessive recorded yaw motion."""
 
@@ -450,6 +530,7 @@ def replay(database, node, rate=1.0, start_delay=2.0, linger=1.0,
            maximum_lateness=0.25, maximum_scan_rotation=None,
            maximum_scan_translation=None, deskew_scans=False,
            stationary_median_scans=False,
+           correct_lidar_publish_delay=False,
            laser_x=0.0, laser_y=0.0,
            laser_yaw=math.pi):
     metadata = validate_database(database)
@@ -461,6 +542,7 @@ def replay(database, node, rate=1.0, start_delay=2.0, linger=1.0,
     translation_filter = None
     deskewer = None
     stationary_selector = None
+    timestamp_corrector = None
     try:
         if maximum_scan_rotation is not None:
             rotation_filter = ScanRotationFilter.from_connection(
@@ -476,6 +558,9 @@ def replay(database, node, rate=1.0, start_delay=2.0, linger=1.0,
             stationary_selector = StationaryMedianScanSelector.from_connection(
                 connection,
                 PoseTimeline(pose_samples_from_connection(connection)))
+        if correct_lidar_publish_delay:
+            timestamp_corrector = ScanTimestampCorrector.from_connection(
+                connection)
         print(
             "REPLAY_PLAYER_READY version={} mode=slam_inputs rate={} rows={} "
             "duration_s={:.3f}".format(
@@ -520,6 +605,8 @@ def replay(database, node, rate=1.0, start_delay=2.0, linger=1.0,
                         continue
             if topic == "/scan_slam" and deskewer is not None:
                 payload = deskewer.deskew(payload)
+            if topic == "/scan_slam" and timestamp_corrector is not None:
+                payload = timestamp_corrector.correct(payload)
             published = node.publish_payload(topic, payload, mapper)
             if published:
                 counts[topic] += 1
@@ -551,6 +638,9 @@ def replay(database, node, rate=1.0, start_delay=2.0, linger=1.0,
         "stationary_median_scans": (
             stationary_selector.summary()
             if stationary_selector is not None else None),
+        "scan_timestamp_correction": (
+            timestamp_corrector.summary()
+            if timestamp_corrector is not None else None),
     }
     print("REPLAY_PLAYER_SUMMARY " + json.dumps(summary, sort_keys=True), flush=True)
     return summary
@@ -567,6 +657,8 @@ def main(args=None):
     parser.add_argument("--maximum-scan-translation-meters", type=float)
     parser.add_argument("--deskew-scans", action="store_true")
     parser.add_argument("--stationary-median-scans", action="store_true")
+    parser.add_argument(
+        "--correct-lidar-publish-delay", action="store_true")
     parser.add_argument("--laser-x", type=float, default=0.0)
     parser.add_argument("--laser-y", type=float, default=0.0)
     parser.add_argument("--laser-yaw", type=float, default=math.pi)
@@ -586,6 +678,7 @@ def main(args=None):
         parsed.maximum_scan_rotation_degrees is not None,
         parsed.maximum_scan_translation_meters is not None,
         bool(parsed.stationary_median_scans),
+        bool(parsed.correct_lidar_publish_delay),
     ))
     if selected_scan_policies > 1:
         parser.error("scan replay policies are mutually exclusive")
@@ -603,6 +696,7 @@ def main(args=None):
              if parsed.maximum_scan_rotation_degrees is not None else None),
             parsed.maximum_scan_translation_meters,
             parsed.deskew_scans, parsed.stationary_median_scans,
+            parsed.correct_lidar_publish_delay,
             parsed.laser_x, parsed.laser_y,
             parsed.laser_yaw)
     except KeyboardInterrupt:

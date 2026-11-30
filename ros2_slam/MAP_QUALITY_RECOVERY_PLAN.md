@@ -537,6 +537,30 @@ as a one-factor candidate.  If no such sector exists, proceed to raw scan
 ordering/timestamp validation against a controlled wall rather than further
 odometry work.
 
+The angular-return audit found no persistent close-return candidate in 4,781
+scans.  At the estimated chassis +30 and -30 degree antenna directions,
+minimum ranges were about 0.93 m and observation rates were 79--96 percent;
+the antennas therefore are not supplying the false occupied endpoints.  Two
+adjacent bins near chassis 154--155 degrees were permanently missing, with
+their neighbors mostly missing.  That is a real fixed blind sector, but those
+beams already contain no returns, so masking them cannot remove an occupied
+barrier.  Reject angular masking unless later measured geometry contradicts
+this audit.
+
+The bridge timestamp-model audit reconstructs a nonzero post-acquisition
+conversion delay from the identity `header interval - scan_time = current
+conversion - previous conversion`.  After conservatively shifting the unknown
+constant so the minimum delay is zero, the median lower bound is 5.19 ms, p95
+17.32 ms, p99 25.34 ms, and maximum 44.89 ms.  Most pose effects are tiny, but
+the rotational tail is relevant: p99 is 0.48 degrees and the maximum is 1.90
+degrees, while translation remains below 4.5 mm.  These are lower bounds and
+are concentrated where turn keyframes already show displaced wall bands.
+This authorizes one immutable replay that changes only `/scan_slam` header
+stamps by the reconstructed per-scan lower bound.  It does not authorize a
+live bridge change.  Accept only if replay timing passes and map coherence,
+false barriers, and final pose improve without a new failure; otherwise reject
+this timestamp model and move to acquisition phase/order validation.
+
 ### Branch A: sensor/timing defect
 
 Timestamp scan boundaries in the serial reader, preserve raw received order,
