@@ -12,6 +12,8 @@ class WheelIntegrationError(RuntimeError):
 class PeriodicPublishGate(object):
     """Bound output rate without dropping any samples from integration."""
 
+    TIMESTAMP_EPSILON_S = 1e-9
+
     def __init__(self, rate_hz):
         if not math.isfinite(rate_hz) or rate_hz <= 0.0:
             raise ValueError("publish rate must be finite and positive")
@@ -24,8 +26,9 @@ class PeriodicPublishGate(object):
         if self.next_publish_s is None:
             self.next_publish_s = timestamp_s + self.period_s
             return True
-        if timestamp_s >= self.next_publish_s:
-            while self.next_publish_s <= timestamp_s:
+        comparison_time_s = timestamp_s + self.TIMESTAMP_EPSILON_S
+        if comparison_time_s >= self.next_publish_s:
+            while self.next_publish_s <= comparison_time_s:
                 self.next_publish_s += self.period_s
             return True
         return False
