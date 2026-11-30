@@ -177,9 +177,11 @@ class ReplayRecorder(Node):
         self.subscribe("/scan_slam", LaserScan, laser_scan, qos_profile_sensor_data)
         self.subscribe("/odom_rf2o", Odometry, odometry, 100)
         self.subscribe("/tf", TFMessage, transforms, qos_profile_sensor_data)
-        if odom_mode == "imu_yaw":
+        if odom_mode in ("imu_yaw", "wheel_imu_yaw"):
             self.subscribe("/imu/data_raw", Imu, imu, qos_profile_sensor_data)
             self.subscribe("/odom_rf2o_raw", Odometry, odometry, 100)
+        if odom_mode == "wheel_imu_yaw":
+            self.subscribe("/odom_wheel_raw", Odometry, odometry, 100)
         self.writer.start()
         print("REPLAY_RECORDER_READY version={} queue_messages={} topics={}".format(
             VERSION, QUEUE_MESSAGES, ",".join(sorted(self.received))), flush=True)
@@ -235,7 +237,9 @@ class ReplayRecorder(Node):
 def main(args=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--odom-mode", choices=("imu_yaw", "rf2o"), required=True)
+    parser.add_argument(
+        "--odom-mode", choices=("imu_yaw", "wheel_imu_yaw", "rf2o"),
+        required=True)
     parsed = parser.parse_args(args)
     parsed.output.mkdir()
     rclpy.init()

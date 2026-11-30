@@ -136,11 +136,13 @@ class ImuYawOdometryTest(unittest.TestCase):
 
     def test_session_has_explicit_baseline_and_imu_modes(self):
         text = SESSION.read_text(encoding="utf-8")
-        self.assertIn('["rf2o", "imu_yaw"]', text)
+        self.assertIn('["rf2o", "imu_yaw", "wheel_imu_yaw"]', text)
         self.assertIn("odom_topic:=/odom_rf2o_raw", text)
         self.assertIn("publish_tf:=false", text)
         self.assertIn("imu_yaw_odometry.py", text)
         self.assertIn("python3 -u {}/imu_yaw_odometry.py", text)
+        self.assertIn("waveshare_wheel_odometry.py", text)
+        self.assertIn("--raw-odom-topic /odom_wheel_raw", text)
         self.assertIn("exec env PYTHONUNBUFFERED=1 {}", text)
         self.assertIn("Required ROS process exited during startup", text)
 
@@ -192,6 +194,46 @@ class ImuYawOdometryTest(unittest.TestCase):
         result = session.preflight_results["odom_source"]
         self.assertEqual(result["new_messages_observed"], 5)
         self.assertTrue(result["qualification_marker_seen"])
+
+    def test_wheel_mode_requires_measured_45_hz_readiness(self):
+        tree = ast.parse(SESSION.read_text(encoding="utf-8"))
+        cls = next(node for node in tree.body if isinstance(node, ast.ClassDef)
+                   and node.name == "MappingSession")
+        method = next(node for node in cls.body if isinstance(node, ast.FunctionDef)
+                      and node.name == "verify_odom_source")
+        module = ast.Module(body=[method], type_ignores=[])
+        paths = []
+        try:
+            for content in (
+                    "IMU_YAW_ODOM_READY raw=/odom_wheel_raw\n",
+                    "WHEEL_RAW_ODOM_READY topic=/odom_wheel_raw frames=51 rate_hz=49.8\n"):
+                stream = tempfile.NamedTemporaryFile("w", delete=False)
+                stream.write(content); stream.close(); paths.append(stream.name)
+            session = types.SimpleNamespace(
+                odom_mode="wheel_imu_yaw", odom_message_count=0,
+                last_odom={"stamp_s": 9.9}, preflight_results={},
+                process_log_paths={
+                    "imu_yaw_odom": paths[0], "wheel_odom": paths[1]},
+                require_processes_alive=lambda: None,
+                get_clock=lambda: types.SimpleNamespace(
+                    now=lambda: types.SimpleNamespace(nanoseconds=10000000000)))
+            def spin_once(owner, timeout_sec):
+                owner.odom_message_count += 1
+            namespace = {
+                "time": types.SimpleNamespace(monotonic=lambda: 0.0),
+                "rclpy": types.SimpleNamespace(spin_once=spin_once),
+            }
+            exec(compile(ast.fix_missing_locations(module), "odom_check", "exec"),
+                 namespace)
+            with contextlib.redirect_stdout(io.StringIO()):
+                passed = namespace["verify_odom_source"](session)
+            self.assertTrue(passed)
+            result = session.preflight_results["odom_source"]
+            self.assertTrue(result["wheel_qualification_marker_seen"])
+            self.assertAlmostEqual(result["wheel_rate_hz"], 49.8)
+        finally:
+            for path in paths:
+                Path(path).unlink()
 
     def test_python36_syntax(self):
         for path in (CORE, NODE, SESSION,

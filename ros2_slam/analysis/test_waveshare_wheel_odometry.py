@@ -1,0 +1,65 @@
+import ast
+import importlib.util
+from pathlib import Path
+import sys
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "local_nodes"))
+
+
+def load(name, path):
+    spec = importlib.util.spec_from_file_location(name, str(path))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+wheel = load(
+    "waveshare_wheel_odometry",
+    ROOT / "local_nodes" / "waveshare_wheel_odometry.py")
+imu = load(
+    "configurable_imu_yaw_odometry",
+    ROOT / "local_nodes" / "imu_yaw_odometry.py")
+
+
+class WheelOdometryArgumentsTest(unittest.TestCase):
+    def test_requires_explicit_nonzero_scale(self):
+        with self.assertRaises(SystemExit):
+            wheel.parse_args([])
+        with self.assertRaises(SystemExit):
+            wheel.parse_args(["--velocity-scale", "0"])
+
+    def test_wheel_transport_is_configurable_and_receive_only(self):
+        parsed = wheel.parse_args([
+            "--velocity-scale", "-0.0076", "--port", "/dev/test",
+            "--maximum-gap", "0.08", "--stale-timeout", "0.2"])
+        self.assertEqual(parsed.port, "/dev/test")
+        self.assertAlmostEqual(parsed.velocity_scale, -0.0076)
+        source = (ROOT / "local_nodes" /
+                  "waveshare_wheel_odometry.py").read_text()
+        self.assertIn("serial_port.read", source)
+        self.assertNotIn("serial_port.write", source)
+
+    def test_fusion_topics_are_configurable_without_changing_defaults(self):
+        defaults = imu.parse_args([])
+        self.assertEqual(defaults.raw_odom_topic, "/odom_rf2o_raw")
+        candidate = imu.parse_args([
+            "--raw-odom-topic", "/odom_wheel_raw",
+            "--node-name", "wheel_imu_odometry"])
+        self.assertEqual(candidate.raw_odom_topic, "/odom_wheel_raw")
+        self.assertEqual(candidate.output_odom_topic, "/odom_rf2o")
+
+    def test_candidate_sources_remain_python36_compatible(self):
+        for name in (
+                "waveshare_wheel_odometry.py",
+                "wheel_imu_odometry_core.py",
+                "imu_yaw_odometry.py"):
+            ast.parse(
+                (ROOT / "local_nodes" / name).read_text(encoding="utf-8"),
+                feature_version=(3, 6))
+
+
+if __name__ == "__main__":
+    unittest.main()

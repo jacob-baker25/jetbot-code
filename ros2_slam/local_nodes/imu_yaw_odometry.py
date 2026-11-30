@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Experimental planar odometry: RF2O translation with integrated IMU yaw."""
+"""Experimental planar odometry: configurable translation with Phidget yaw."""
 
+import argparse
 import copy
 import math
 import time
@@ -39,7 +40,26 @@ def quaternion_yaw(quaternion):
     )
 
 
-def main():
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--raw-odom-topic", default=RAW_ODOM_TOPIC)
+    parser.add_argument("--output-odom-topic", default=OUTPUT_ODOM_TOPIC)
+    parser.add_argument("--node-name", default="imu_yaw_odometry")
+    parsed = parser.parse_args(argv)
+    for name, value in (
+            ("raw odometry topic", parsed.raw_odom_topic),
+            ("output odometry topic", parsed.output_odom_topic)):
+        if not value.startswith("/") or " " in value:
+            parser.error("{} must be an absolute ROS topic".format(name))
+    if not parsed.node_name or any(
+            character not in "abcdefghijklmnopqrstuvwxyz"
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_" for character in parsed.node_name):
+        parser.error("node name must contain only letters, digits, or underscores")
+    return parsed
+
+
+def main(argv=None):
+    args = parse_args(argv)
     import rclpy
     from geometry_msgs.msg import TransformStamped
     from nav_msgs.msg import Odometry
@@ -49,9 +69,9 @@ def main():
     from sensor_msgs.msg import Imu
     from tf2_ros import TransformBroadcaster
 
-    rclpy.init()
-    node = Node("imu_yaw_odometry")
-    publisher = node.create_publisher(Odometry, OUTPUT_ODOM_TOPIC, 10)
+    rclpy.init(args=[__file__])
+    node = Node(args.node_name)
+    publisher = node.create_publisher(Odometry, args.output_odom_topic, 10)
     broadcaster = TransformBroadcaster(node)
     integrator = YawIntegrator(max_gap_s=MAX_IMU_GAP_S)
     fusion = PlanarYawFusion()
@@ -190,7 +210,7 @@ def main():
         if not was_ready and odom_watchdog.ready:
             node.get_logger().info(
                 "IMU_YAW_ODOM_READY raw={} imu={} output={} tf=odom->base_link".format(
-                    RAW_ODOM_TOPIC, IMU_TOPIC, OUTPUT_ODOM_TOPIC
+                    args.raw_odom_topic, IMU_TOPIC, args.output_odom_topic
                 )
             )
 
@@ -198,7 +218,7 @@ def main():
     # repeatedly select a continuously-ready 50 Hz subscription before a 10 Hz
     # subscription when both are ready.
     odom_subscription = node.create_subscription(
-        Odometry, RAW_ODOM_TOPIC, odom_callback, 10
+        Odometry, args.raw_odom_topic, odom_callback, 10
     )
     imu_qos = QoSProfile(depth=IMU_QOS_DEPTH)
     imu_qos.reliability = QoSReliabilityPolicy.BEST_EFFORT

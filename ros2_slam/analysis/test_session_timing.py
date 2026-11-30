@@ -171,7 +171,7 @@ class SessionTimingTest(unittest.TestCase):
         self.assertEqual(scans[-1]["bins"], 360)
         self.assertAlmostEqual(scans[-1]["stamp_gap_s"], .02)
         self.assertNotIn("ranges", scans[-1])
-        self.assertEqual(len([r for r in records if r["kind"] == "odom"]), 10)
+        self.assertEqual(len([r for r in records if r["kind"] == "odom"]), 15)
         self.assertEqual(next(r for r in records if r["kind"] == "imu")["yaw_rate_rad_s"], .2)
         self.assertEqual(next(r for r in records if r["kind"] == "odom")["x_m"], 1.)
 

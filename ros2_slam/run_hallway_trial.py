@@ -31,11 +31,13 @@ REPLAY_TOPICS_BASE = (
 
 
 def replay_topics(odom_mode):
-    if odom_mode not in ("imu_yaw", "rf2o"):
+    if odom_mode not in ("imu_yaw", "wheel_imu_yaw", "rf2o"):
         raise ValueError("Unknown odometry mode")
     topics = list(REPLAY_TOPICS_BASE)
-    if odom_mode == "imu_yaw":
+    if odom_mode in ("imu_yaw", "wheel_imu_yaw"):
         topics.extend(("/imu/data_raw", "/odom_rf2o_raw"))
+    if odom_mode == "wheel_imu_yaw":
+        topics.append("/odom_wheel_raw")
     return tuple(topics)
 
 
@@ -220,7 +222,9 @@ def summarize(root, analysis_path):
     start = next((c["time_unix"] for c in checkpoints if c["label"] == "start"), None)
     final = next((c["time_unix"] for c in reversed(checkpoints) if c["label"] == "final"), None)
     for kind, topic in (("imu", "/imu/data_raw"), ("scan", "/scan"),
-                        ("odom", "/odom_rf2o_raw"), ("odom", "/odom_rf2o")):
+                        ("odom", "/odom_rf2o_raw"),
+                        ("odom", "/odom_wheel_raw"),
+                        ("odom", "/odom_rf2o")):
         rows = [r for r in records if r["kind"] == kind and
                 (kind == "imu" or r.get("topic") == topic)]
         report["streams"][topic] = {
@@ -240,8 +244,11 @@ def summarize(root, analysis_path):
         report["streams"][topic]["active_min_age_s"] = min(
             [r["ros_age_s"] for r in active] or [0])
     required = ["/scan", "/odom_rf2o"]
-    if result.get("configuration", {}).get("odom_mode") == "imu_yaw":
+    odom_mode = result.get("configuration", {}).get("odom_mode")
+    if odom_mode in ("imu_yaw", "wheel_imu_yaw"):
         required.extend(["/imu/data_raw", "/odom_rf2o_raw"])
+    if odom_mode == "wheel_imu_yaw":
+        required.append("/odom_wheel_raw")
     report["transport_ready_for_supervised_turns"] = report["passed"] and all(
         report["streams"][topic]["active_count"] >= 100 and
         report["streams"][topic]["active_max_receipt_gap_s"] <= .35 and
@@ -514,7 +521,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("name")
     parser.add_argument("--phase", choices=("stationary", "turns", "route"), default="stationary")
-    parser.add_argument("--odom", choices=("imu_yaw", "rf2o"), default="imu_yaw")
+    parser.add_argument(
+        "--odom", choices=("imu_yaw", "wheel_imu_yaw", "rf2o"),
+        default="imu_yaw")
     parser.add_argument("--rf2o-log-level", choices=("info", "warn"), default="info",
                         help="RF2O process only; warn suppresses routine per-scan INFO")
     parser.add_argument('--rf2o-deadband', choices=('legacy','off'), default=None,
@@ -542,11 +551,28 @@ def main():
                         help='Laser yaw from base_link in radians; tested scan-convention default pi')
     parser.add_argument('--turn-speed', type=float, default=0.18,
                         help='Initial in-place turn motor command, 0.08..0.30; [ and ] adjust it live')
+    parser.add_argument('--wheel-port', default=(
+        '/dev/serial/by-id/usb-TinyUSB_TinyUSB_Device_123456-if00'),
+        help='Receive-only Waveshare telemetry port for wheel_imu_yaw')
+    parser.add_argument('--wheel-velocity-scale', type=float,
+        default=-0.007621337662870547,
+        help='Calibrated m/(raw wheel velocity tick*s) for wheel_imu_yaw')
+    parser.add_argument('--wheel-maximum-gap', type=float, default=0.10,
+        help='Fatal wheel telemetry gap threshold in seconds')
     args = parser.parse_args()
     if not 0<=args.lidar_input_scans<=1200:
         parser.error('--lidar-input-scans must be 0..1200')
     if not math.isfinite(args.turn_speed) or not 0.08 <= args.turn_speed <= 0.30:
         parser.error('--turn-speed must be finite and within 0.08..0.30')
+    if (not math.isfinite(args.wheel_velocity_scale)
+            or args.wheel_velocity_scale == 0):
+        parser.error('--wheel-velocity-scale must be finite and nonzero')
+    if (not math.isfinite(args.wheel_maximum_gap)
+            or not 0.02 <= args.wheel_maximum_gap <= 0.50):
+        parser.error('--wheel-maximum-gap must be within 0.02..0.50 seconds')
+    if not args.wheel_port.startswith('/dev/') or any(
+            value in args.wheel_port for value in (' ', '\n', '\r')):
+        parser.error('--wheel-port must be a /dev path without whitespace')
     for label, value, lower, upper in (
             ('--laser-x', args.laser_x, -1.0, 1.0),
             ('--laser-y', args.laser_y, -1.0, 1.0),
@@ -598,6 +624,14 @@ def main():
                 },
                 "matcher_profile": args.matcher_profile,
                 "initial_turn_speed": args.turn_speed,
+                "wheel_odometry": {
+                    "enabled": args.odom == "wheel_imu_yaw",
+                    "port": args.wheel_port,
+                    "mode": "receive_only",
+                    "velocity_scale_m_per_tick_second": (
+                        args.wheel_velocity_scale),
+                    "maximum_gap_s": args.wheel_maximum_gap,
+                },
                 "start_unix": time.time(), "source_sha256": hashes,
                 "source_directory": str(package), "output_directory": str(root),
                 "installed_local_nodes_modified": False, "status": "starting"}
@@ -630,6 +664,9 @@ def main():
         session.LASER_Y = args.laser_y
         session.LASER_Z = args.laser_z
         session.LASER_YAW = args.laser_yaw
+        session.WHEEL_SERIAL_PORT = args.wheel_port
+        session.WHEEL_VELOCITY_SCALE = args.wheel_velocity_scale
+        session.WHEEL_MAXIMUM_GAP = args.wheel_maximum_gap
         base = session.MappingSession
 
         class TrialSession(base):

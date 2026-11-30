@@ -65,6 +65,16 @@ class ReplayRecorderTest(unittest.TestCase):
             summary = json.loads((Path(directory) / 'summary.json').read_text())
             self.assertEqual(summary['writer_errors'], [])
 
+    def test_wheel_mode_records_candidate_and_rf2o_comparator(self):
+        recorder, unused = load_recorder()
+        with tempfile.TemporaryDirectory() as directory:
+            node = recorder.ReplayRecorder(Path(directory), 'wheel_imu_yaw')
+            self.assertEqual(len(node._replay_subscriptions), 7)
+            self.assertIn('/odom_wheel_raw', node.received)
+            self.assertIn('/odom_rf2o_raw', node.received)
+            self.assertIn('/odom_rf2o', node.received)
+            self.assertTrue(node.finish())
+
     def test_writer_persists_ordered_messages_and_counts(self):
         recorder, unused = load_recorder()
         with tempfile.TemporaryDirectory() as directory:

@@ -66,6 +66,12 @@ LASER_Y = 0.0
 LASER_Z = 0.1778
 LASER_YAW = 3.14159265
 LIDAR_ANGLE_CONVENTION = "hardware_clockwise_to_ros_counterclockwise"
+WHEEL_SERIAL_PORT = (
+    "/dev/serial/by-id/"
+    "usb-TinyUSB_TinyUSB_Device_123456-if00")
+WHEEL_VELOCITY_SCALE = -0.007621337662870547
+WHEEL_MAXIMUM_GAP = 0.10
+IMU_AIDED_ODOM_MODES = ("imu_yaw", "wheel_imu_yaw")
 
 
 # ============================================================
@@ -241,16 +247,25 @@ class MappingSession(Node):
         with open(self.slam_params_file, "rb") as profile_file:
             self.slam_params_sha256 = hashlib.sha256(profile_file.read()).hexdigest()
         self.odom_source_sha256 = {}
-        odom_source_names = (
-            (
+        if self.odom_mode == "imu_yaw":
+            odom_source_names = (
                 "phidget_imu_publisher.py",
                 "imu_planar.py",
                 "imu_yaw_odometry.py",
                 "imu_yaw_odometry_core.py",
             )
-            if self.odom_mode == "imu_yaw"
-            else ()
-        )
+        elif self.odom_mode == "wheel_imu_yaw":
+            odom_source_names = (
+                "phidget_imu_publisher.py",
+                "imu_planar.py",
+                "imu_yaw_odometry.py",
+                "imu_yaw_odometry_core.py",
+                "waveshare_encoder_protocol.py",
+                "waveshare_wheel_odometry.py",
+                "wheel_imu_odometry_core.py",
+            )
+        else:
+            odom_source_names = ()
         for source_name in odom_source_names:
             source_path = os.path.join(LOCAL_NODES, source_name)
             if os.path.isfile(source_path):
@@ -379,7 +394,7 @@ class MappingSession(Node):
             10
         )
 
-        if self.odom_mode == "imu_yaw":
+        if self.odom_mode in ("imu_yaw", "wheel_imu_yaw"):
             self.create_subscription(
                 Odometry, "/odom_rf2o_raw", self.raw_odom_callback, 10
             )
@@ -575,6 +590,7 @@ class MappingSession(Node):
             "scan_delay_node.py",
             "phidget_imu_publisher.py",
             "imu_yaw_odometry.py",
+            "waveshare_wheel_odometry.py",
             "rf2o_laser_odometry_node",
             "sync_slam_toolbox_node",
             "online_sync_launch.py",
@@ -784,8 +800,11 @@ class MappingSession(Node):
         initial_count = self.odom_message_count
         deadline = time.monotonic() + 5.0
         required_new_messages = 5
-        qualification_required = self.odom_mode == "imu_yaw"
+        qualification_required = self.odom_mode in (
+            "imu_yaw", "wheel_imu_yaw")
         qualification_seen = not qualification_required
+        wheel_rate_hz = None
+        wheel_qualification_seen = self.odom_mode != "wheel_imu_yaw"
         while time.monotonic() < deadline:
             self.require_processes_alive()
             rclpy.spin_once(self, timeout_sec=0.1)
@@ -798,8 +817,23 @@ class MappingSession(Node):
                         qualification_seen = "IMU_YAW_ODOM_READY" in stream.read()
                 except (IOError, OSError, KeyError):
                     qualification_seen = False
+            if self.odom_mode == "wheel_imu_yaw":
+                try:
+                    with open(
+                        self.process_log_paths["wheel_odom"],
+                        "r", errors="replace"
+                    ) as stream:
+                        for line in stream:
+                            marker = "WHEEL_RAW_ODOM_READY "
+                            if marker not in line or "rate_hz=" not in line:
+                                continue
+                            wheel_rate_hz = float(
+                                line.rsplit("rate_hz=", 1)[1].split()[0])
+                            wheel_qualification_seen = wheel_rate_hz >= 45.0
+                except (IOError, OSError, KeyError, ValueError):
+                    wheel_qualification_seen = False
             if (self.odom_message_count - initial_count >= required_new_messages and
-                    qualification_seen):
+                    qualification_seen and wheel_qualification_seen):
                 break
         observed = self.odom_message_count - initial_count
         age_s = None
@@ -815,6 +849,10 @@ class MappingSession(Node):
             errors.append(
                 "IMU-yaw raw odometry did not complete continuous startup qualification"
             )
+        if not wheel_qualification_seen:
+            errors.append(
+                "Wheel odometry did not qualify at a measured rate of at least 45 Hz"
+            )
         if age_s is None or age_s < -0.1 or age_s > 0.5:
             errors.append("Final /odom_rf2o age outside [-0.1, 0.5] seconds: {}".format(
                 age_s
@@ -828,6 +866,8 @@ class MappingSession(Node):
             "required_new_messages": required_new_messages,
             "final_message_age_s": age_s,
             "qualification_marker_seen": qualification_seen,
+            "wheel_qualification_marker_seen": wheel_qualification_seen,
+            "wheel_rate_hz": wheel_rate_hz,
             "errors": errors,
         }
 
@@ -976,7 +1016,7 @@ class MappingSession(Node):
         print()
 
         # 1. Qualified IMU zero, before the LiDAR motor introduces vibration.
-        if self.odom_mode == "imu_yaw":
+        if self.odom_mode in ("imu_yaw", "wheel_imu_yaw"):
             self.start_process(
                 "imu",
                 (
@@ -1022,10 +1062,30 @@ class MappingSession(Node):
         time.sleep(1.0)
 
         # 4. Optional yaw-aided odometry subscriber.
-        if self.odom_mode == "imu_yaw":
+        if self.odom_mode in ("imu_yaw", "wheel_imu_yaw"):
+            if self.odom_mode == "wheel_imu_yaw":
+                self.start_process(
+                    "wheel_odom",
+                    (
+                        "python3 -u {}/waveshare_wheel_odometry.py "
+                        "--port {} --velocity-scale {} --maximum-gap {}"
+                    ).format(
+                        LOCAL_NODES,
+                        shlex.quote(WHEEL_SERIAL_PORT),
+                        WHEEL_VELOCITY_SCALE,
+                        WHEEL_MAXIMUM_GAP,
+                    )
+                )
+                time.sleep(1.0)
             self.start_process(
                 "imu_yaw_odom",
-                "python3 -u {}/imu_yaw_odometry.py".format(LOCAL_NODES)
+                (
+                    "python3 -u {}/imu_yaw_odometry.py "
+                    "--raw-odom-topic /odom_wheel_raw "
+                    "--node-name wheel_imu_odometry"
+                ).format(LOCAL_NODES)
+                if self.odom_mode == "wheel_imu_yaw"
+                else "python3 -u {}/imu_yaw_odometry.py".format(LOCAL_NODES)
             )
             time.sleep(1.0)
             rf2o_command = (
@@ -1595,7 +1655,9 @@ class MappingSession(Node):
                 slam
             )
         }
-        raw = self.last_raw_odom if self.odom_mode == "imu_yaw" else self.last_odom
+        raw = (self.last_raw_odom
+               if self.odom_mode in IMU_AIDED_ODOM_MODES
+               else self.last_odom)
         if raw is not None:
             snapshot["raw_rf2o"] = dict(raw)
         return snapshot
@@ -2476,7 +2538,12 @@ class MappingSession(Node):
 
             "configuration": {
                 "session_telemetry_version": 2,
-                "legacy_rf2o_field_source": "IMU-assisted odometry" if self.odom_mode == "imu_yaw" else "raw RF2O",
+                "legacy_rf2o_field_source": (
+                    "wheel translation + Phidget yaw"
+                    if self.odom_mode == "wheel_imu_yaw"
+                    else "RF2O translation + Phidget yaw"
+                    if self.odom_mode == "imu_yaw"
+                    else "raw RF2O"),
                 "checkpoint_max_age_s": CHECKPOINT_MAX_AGE_SECONDS,
                 "motion_max_age_s": MAX_MOTION_AGE_S,
                 "stationary_only": self.stationary_only,
@@ -2487,7 +2554,10 @@ class MappingSession(Node):
                         "imu_topic": "/imu/data_raw",
                         "imu_qos_reliability": "best_effort",
                         "imu_qos_depth": 100,
-                        "raw_odom_topic": "/odom_rf2o_raw",
+                        "raw_odom_topic": (
+                            "/odom_wheel_raw"
+                            if self.odom_mode == "wheel_imu_yaw"
+                            else "/odom_rf2o_raw"),
                         "output_odom_topic": "/odom_rf2o",
                         "max_imu_gap_s": 0.10,
                         "max_imu_stale_s": 0.50,
@@ -2498,7 +2568,22 @@ class MappingSession(Node):
                         "raw_odom_startup_timeout_s": 20.0,
                         "rf2o_publish_tf": False,
                     }
-                    if self.odom_mode == "imu_yaw"
+                    if self.odom_mode in IMU_AIDED_ODOM_MODES
+                    else None
+                ),
+                "wheel_imu_configuration": (
+                    {
+                        "serial_port": WHEEL_SERIAL_PORT,
+                        "serial_mode": "receive_only",
+                        "baud": 115200,
+                        "velocity_scale_m_per_tick_second": (
+                            WHEEL_VELOCITY_SCALE),
+                        "maximum_wheel_gap_s": WHEEL_MAXIMUM_GAP,
+                        "wheel_raw_odom_topic": "/odom_wheel_raw",
+                        "rf2o_comparator_topic": "/odom_rf2o_raw",
+                        "output_odom_topic": "/odom_rf2o",
+                    }
+                    if self.odom_mode == "wheel_imu_yaw"
                     else None
                 ),
                 "odom_source_sha256": self.odom_source_sha256,
@@ -2867,8 +2952,14 @@ class MappingSession(Node):
         )
 
         self.print_controls()
+        odom_display = (
+            "wheel translation + Phidget yaw"
+            if self.odom_mode == "wheel_imu_yaw"
+            else "RF2O translation + Phidget yaw"
+            if self.odom_mode == "imu_yaw"
+            else "RF2O")
         print("ODOM display: {}. RAW RF2O is recorded separately at checkpoints.".format(
-            "IMU yaw + RF2O translation" if self.odom_mode == "imu_yaw" else "RF2O"))
+            odom_display))
 
         try:
 
@@ -3304,7 +3395,7 @@ def main():
             "  python3 mapping_session.py "
             "EXPERIMENT_NAME "
             "[legacy|euclidean|euclidean_heading] [baseline|narrow|guarded] "
-            "[rf2o|imu_yaw]"
+            "[rf2o|imu_yaw|wheel_imu_yaw]"
         )
 
         print()
@@ -3348,8 +3439,8 @@ def main():
         sys.exit(1)
 
     odom_mode = sys.argv[4] if len(sys.argv) == 5 else "rf2o"
-    if odom_mode not in ["rf2o", "imu_yaw"]:
-        print("Odometry mode must be 'rf2o' or 'imu_yaw'.")
+    if odom_mode not in ["rf2o", "imu_yaw", "wheel_imu_yaw"]:
+        print("Odometry mode must be 'rf2o', 'imu_yaw', or 'wheel_imu_yaw'.")
         sys.exit(1)
 
     rclpy.init()

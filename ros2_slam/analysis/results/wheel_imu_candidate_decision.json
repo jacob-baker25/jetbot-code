@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "date": "2026-11-30",
+  "input_source_commit": "47d8778",
+  "trial": "wheel_validation_47d8778_01",
+  "physical_validity": {
+    "passed": true,
+    "manual_steering_or_repositioning": false,
+    "collision": false,
+    "path": "nearly straight with possible slight drift",
+    "operator_final_position": "same within a few centimeters"
+  },
+  "artifact_sha256": {
+    "bundle": "2e8f5bb5de4acba2a9be550246ed124379207dbd67422ba01248345bb7c62a9b",
+    "encoder_capture": "d8771304402a06873e82fe1e24450f8e3693a5dac52f46882575b5def2ff27b3",
+    "replay_bag": "a36e41c9ff0dcacbb1440eba5e47aa5c77dcf71c18a0ed585e4969528470da0c",
+    "validation_results": "b24796cc18fbff5709b2d80a2343b12a68cbf7f5148289e50799975a353fc7c4"
+  },
+  "fixed_scale_validation": {
+    "passed": true,
+    "velocity_scale_m_per_tick_second": -0.007621337662870547,
+    "refit_on_validation_run": false,
+    "observed_rate_hz": 49.99138274238057,
+    "maximum_receipt_gap_s": 0.034769375000450964,
+    "parser_and_decoder_error_count": 0,
+    "absolute_position_errors_m": {
+      "2ft_outbound": 0.0012643776254650518,
+      "5ft": 0.05723191511880721,
+      "2ft_return": 0.014964750196124088
+    },
+    "closure_m": 0.0420932380195648,
+    "maximum_wheel_disagreement_m": 0.004451381719826162
+  },
+  "pose_only_endpoint_ab": {
+    "method": "same replay scans and Phidget yaw; replace only RF2O translation with fixed-scale wheel integration",
+    "all_scan_within_one_cell": {
+      "rf2o_outbound_fraction": 0.9674671879363307,
+      "rf2o_return_fraction": 0.9523048228084199,
+      "wheel_outbound_fraction": 0.9650802590819487,
+      "wheel_return_fraction": 0.953714981729598
+    },
+    "stationary_keyframe_within_one_cell": {
+      "rf2o_outbound_fraction": 0.29936305732484075,
+      "rf2o_return_fraction": 0.3873239436619718,
+      "wheel_outbound_fraction": 0.3769968051118211,
+      "wheel_return_fraction": 0.4201388888888889
+    },
+    "bounded_stationary_keyframe_symmetric_minimum": {
+      "rf2o": 0.42356687898089174,
+      "wheel": 0.43450479233226835
+    },
+    "interpretation": "positive but modest; the straight course is saturated for dense scans and does not reproduce L-route turns or false barriers"
+  },
+  "decision": {
+    "guarded_live_candidate_authorized": true,
+    "production_adoption_authorized": false,
+    "next_gate": "stationary startup/shutdown smoke, then one controlled L-route only if transport and stationary drift pass",
+    "stop_rule": "do not tune scale from mapping output; stop if pose-only repeat-pass agreement and 0.16 m-clearance connectivity do not materially improve"
+  }
+}

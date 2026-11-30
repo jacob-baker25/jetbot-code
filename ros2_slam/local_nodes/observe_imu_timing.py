@@ -102,7 +102,7 @@ def main():
         odom_counts[topic] = odom_counts.get(topic, 0) + 1
 
     if args.include_odom:
-        for topic in ("/odom_rf2o_raw", "/odom_rf2o"):
+        for topic in ("/odom_rf2o_raw", "/odom_wheel_raw", "/odom_rf2o"):
             odom_subscriptions.append(node.create_subscription(
                 Odometry, topic, lambda msg, topic=topic: receive_odom(topic, msg), qos))
     scan_previous = [None, None]

@@ -397,6 +397,51 @@ Phidget-yaw ROS 2 odometry candidate.  A failure does not authorize fusion and
 must be attributed to scale variability, velocity semantics, slip, stopping
 ground truth, or dropout before another mapping run.
 
+### Independent wheel validation and guarded candidate (2026-11-30)
+
+The held-out `0--2--5--2--0 ft` run used the fixed scale above without refitting
+and met the physical-validity conditions: no steering correction, collision,
+manual repositioning, or caster event; the robot remained nearly straight and
+finished within a few centimeters of its starting point.  The receive-only
+capture sustained 49.99 Hz with a 0.0348-second maximum gap and no parser,
+checksum, decode, discard, framing, or overflow error.  Absolute-position error
+was 0.0013 m at 2 ft outbound, 0.0572 m at 5 ft, and 0.0150 m at 2 ft return;
+closure was 0.0421 m and maximum integrated left/right disagreement was
+0.0045 m.  All predeclared validation gates passed with the unchanged
+`-0.007621337662870547 m/(tick*s)` scale.
+
+A Karto-free A/B projection then replaced only RF2O translation with integrated
+wheel translation while retaining the same recorded Phidget-yaw timeline.  The
+all-scan outbound/return one-cell overlap was already saturated and remained
+essentially unchanged (RF2O 96.75/95.23 percent; wheel 96.51/95.37 percent).
+For the stationary one-scan/keyframe comparison, wheel translation improved
+the two directional one-cell overlaps from 29.94/38.73 percent to
+37.70/42.01 percent.  The bounded keyframe symmetric minimum rose only from
+42.36 to 43.45 percent.  This is positive but modest evidence: the straight
+course independently qualifies wheel distance and does not show a regression,
+but it does not reproduce the turns or false barriers of the failed L-route.
+
+This evidence authorizes a guarded live candidate, not production adoption.
+The implementation is an explicit `wheel_imu_yaw` mode.  A receive-only ROS 2
+node integrates the two raw measured wheel-velocity channels into translation;
+the existing qualified Phidget-yaw adapter supplies heading and publishes the
+unchanged mapper interface `/odom_rf2o` and `odom->base_link`.  RF2O continues
+on `/odom_rf2o_raw` as a checkpoint and replay comparator, and raw wheel
+odometry is recorded on `/odom_wheel_raw`.  Serial path, velocity scale, and
+maximum telemetry gap remain configurable and are written into every trial
+manifest.  Existing `rf2o` and `imu_yaw` modes are unchanged.
+
+Before another route, run one stationary startup/shutdown smoke test.  It must
+show the wheel source and fused source readiness markers, at least 45 Hz wheel
+updates, no runtime parser/decode errors, no gap above 0.10 seconds, fresh
+`/odom_wheel_raw` and `/odom_rf2o`, and negligible stationary drift.  If that
+passes, capture exactly one controlled L-route with this mode and the existing
+strict matcher, retaining the replay database.  Compare wheel candidate,
+RF2O comparator, pose-only endpoint attribution, false barriers, and 0.16 m
+clearance connectivity.  Continue only if pose-only repeat-pass agreement and
+navigation connectivity materially improve without degrading closure; do not
+tune the wheel scale from the mapping result.
+
 ### Branch A: sensor/timing defect
 
 Timestamp scan boundaries in the serial reader, preserve raw received order,

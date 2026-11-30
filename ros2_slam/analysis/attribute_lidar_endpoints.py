@@ -22,6 +22,8 @@ from lidar_deskew import (  # noqa: E402
     PoseTimeline, ScanDeskewer, pose_samples_from_connection, stamp_seconds)
 from stationary_scan_aggregation import (  # noqa: E402
     StationaryMedianScanSelector)
+from wheel_imu_pose import (  # noqa: E402
+    build_wheel_imu_pose_samples, load_wheel_frames)
 
 
 PASS_NAMES = ("prelude", "outbound", "turnaround", "return", "postlude")
@@ -394,7 +396,8 @@ def analyze(database, results_json, output, resolution=0.05,
             gate_distance=0.5, gate_heading=0.5,
             keyframe_minimum_hits=1,
             laser_x=0.0, laser_y=0.0, laser_yaw=math.pi,
-            stationary_median_scans=False):
+            stationary_median_scans=False, wheel_frames=None,
+            wheel_velocity_scale=None, wheel_maximum_gap=0.10):
     output = Path(output).resolve()
     if output.exists():
         raise AttributionError("Output already exists: {}".format(output))
@@ -406,7 +409,24 @@ def analyze(database, results_json, output, resolution=0.05,
     connection = open_read_only(database)
     output.mkdir(parents=True)
     try:
-        timeline = PoseTimeline(pose_samples_from_connection(connection))
+        recorded_timeline = PoseTimeline(
+            pose_samples_from_connection(connection))
+        wheel_pose_summary = None
+        if wheel_frames is not None:
+            if wheel_velocity_scale is None:
+                raise AttributionError(
+                    "wheel velocity scale is required with wheel frames")
+            wheel_samples, wheel_pose_summary = build_wheel_imu_pose_samples(
+                load_wheel_frames(wheel_frames), recorded_timeline,
+                wheel_velocity_scale, maximum_gap_s=wheel_maximum_gap)
+            timeline = PoseTimeline(wheel_samples)
+            pose_source = "wheel_translation_phidget_yaw"
+        else:
+            if wheel_velocity_scale is not None:
+                raise AttributionError(
+                    "wheel frames are required with wheel velocity scale")
+            timeline = recorded_timeline
+            pose_source = "recorded_imu_yaw_rf2o_translation"
         stationary_selector = None
         if stationary_median_scans:
             stationary_selector = StationaryMedianScanSelector.from_connection(
@@ -570,6 +590,8 @@ def analyze(database, results_json, output, resolution=0.05,
             "database": str(Path(database).resolve()),
             "results_json": str(Path(results_json).resolve()),
             "output": str(output),
+            "pose_source": pose_source,
+            "wheel_pose": wheel_pose_summary,
             "resolution_m": resolution,
             "maximum_range_m": maximum_range,
             "minimum_hits_per_cell": minimum_hits,
@@ -695,9 +717,18 @@ def main(args=None):
     parser.add_argument("--laser-y", type=float, default=0.0)
     parser.add_argument("--laser-yaw", type=float, default=math.pi)
     parser.add_argument("--stationary-median-scans", action="store_true")
+    parser.add_argument("--wheel-frames", type=Path)
+    parser.add_argument("--wheel-velocity-scale", type=float)
+    parser.add_argument("--wheel-maximum-gap", type=float, default=0.10)
     parsed = parser.parse_args(args)
     if parsed.rotation_threshold_degrees <= 0:
         parser.error("rotation threshold must be positive")
+    if parsed.wheel_maximum_gap <= 0:
+        parser.error("wheel maximum gap must be positive")
+    if ((parsed.wheel_frames is None)
+            != (parsed.wheel_velocity_scale is None)):
+        parser.error(
+            "wheel frames and wheel velocity scale must be provided together")
     manifest = analyze(
         parsed.database, parsed.results_json, parsed.output,
         resolution=parsed.resolution,
@@ -711,9 +742,14 @@ def main(args=None):
         keyframe_minimum_hits=parsed.keyframe_minimum_hits,
         laser_x=parsed.laser_x, laser_y=parsed.laser_y,
         laser_yaw=parsed.laser_yaw,
-        stationary_median_scans=parsed.stationary_median_scans)
+        stationary_median_scans=parsed.stationary_median_scans,
+        wheel_frames=parsed.wheel_frames,
+        wheel_velocity_scale=parsed.wheel_velocity_scale,
+        wheel_maximum_gap=parsed.wheel_maximum_gap)
     print("LIDAR_ENDPOINT_ATTRIBUTION " + json.dumps({
         "output": manifest["output"],
+        "pose_source": manifest["pose_source"],
+        "wheel_pose": manifest["wheel_pose"],
         "turnaround_start_label": manifest["route"][
             "turnaround_start_label"],
         "turnaround_end_label": manifest["route"][

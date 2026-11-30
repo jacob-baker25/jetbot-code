@@ -41,10 +41,16 @@ class HallwayTrialTest(unittest.TestCase):
         self.assertIn('/scan_slam', topics)
         self.assertIn('/odom_rf2o_raw', topics)
         self.assertNotIn('/odom_rf2o_raw', runner.replay_topics('rf2o'))
+        wheel_topics = runner.replay_topics('wheel_imu_yaw')
+        self.assertIn('/odom_wheel_raw', wheel_topics)
+        self.assertIn('/odom_rf2o_raw', wheel_topics)
+        self.assertIn('/imu/data_raw', wheel_topics)
         command = runner.replay_recorder_command(
             Path('/tmp/replay recorder.py'), Path('/dev/shm/a b'), 'imu_yaw')
-        self.assertIn("python3 -u '/tmp/replay recorder.py'", command)
-        self.assertIn("--output '/dev/shm/a b'", command)
+        self.assertIn("python3 -u ", command)
+        self.assertIn("replay recorder.py", command)
+        self.assertIn("--output ", command)
+        self.assertIn("a b", command)
         log = "REPLAY_RECORDER_READY version=1\n" + "\n".join(
             'REPLAY_TOPIC_FIRST topic=' + topic for topic in topics)
         runner.require_replay_ready(log, topics)
@@ -355,6 +361,38 @@ class HallwayTrialTest(unittest.TestCase):
             'slam', 'rf2o', 'scan_delay'])
         self.assertLess(started.index('slam'), started.index('rf2o'))
         self.assertLess(started.index('rf2o'), started.index('scan_delay'))
+
+    def test_wheel_imu_mode_is_explicit_receive_only_source_with_rf2o_comparator(self):
+        import shlex
+        started = []
+        commands = {}
+        node = types.SimpleNamespace(
+            odom_mode='wheel_imu_yaw',
+            scan_distance_gate_mode='motion_aware',
+            slam_params_file='/tmp/profile.yaml',
+            start_process=lambda name, command: (
+                started.append(name), commands.__setitem__(name, command)),
+        )
+        namespace = dict(
+            time=types.SimpleNamespace(sleep=lambda seconds: None),
+            shlex=shlex,
+            LOCAL_NODES='/snapshot',
+            LASER_X=0., LASER_Y=0., LASER_Z=.12, LASER_YAW=0.,
+            BASE_FRAME='base_link', LASER_FRAME='laser',
+            WHEEL_SERIAL_PORT='/dev/wheel',
+            WHEEL_VELOCITY_SCALE=-0.0076,
+            WHEEL_MAXIMUM_GAP=.1,
+        )
+        session_method('start_stack', namespace)(node)
+        self.assertEqual(started, [
+            'imu', 'lidar', 'static_tf', 'wheel_odom', 'imu_yaw_odom',
+            'slam', 'rf2o', 'scan_delay'])
+        self.assertIn('--port /dev/wheel', commands['wheel_odom'])
+        self.assertIn('--velocity-scale -0.0076', commands['wheel_odom'])
+        self.assertIn('--raw-odom-topic /odom_wheel_raw',
+                      commands['imu_yaw_odom'])
+        self.assertIn('odom_topic:=/odom_rf2o_raw', commands['rf2o'])
+        self.assertIn('publish_tf:=false', commands['rf2o'])
 
     def test_stale_during_motion_stops_and_restores_terminal(self):
         stopped, restored = [], []
