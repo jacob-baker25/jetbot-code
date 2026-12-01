@@ -27,7 +27,8 @@ class LidarInputCapture:
         self.raw_points=0
         self.budget_drops=0
 
-    def record(self, raw, ranges, stamp, increment, receipt_unix_s):
+    def record(self, raw, ranges, stamp, increment, receipt_unix_s,
+               scan_timing=None, published_scan_time_s=None):
         if not self.limit: return
         if len(self.rows)>=self.limit:
             self.after_limit+=1
@@ -40,8 +41,20 @@ class LidarInputCapture:
             self.budget_drops+=1
             return
         self.raw_points+=len(raw)
-        self.rows.append(dict(schema=1,receipt_unix_s=receipt_unix_s,
+        schema = 2 if scan_timing is not None else 1
+        if scan_timing is not None:
+            required = ('start_mono_s', 'start_unix_s', 'end_mono_s',
+                        'end_unix_s', 'duration_s', 'model')
+            if any(key not in scan_timing for key in required):
+                raise ValueError('Incomplete LiDAR scan timing')
+            if (not all(math.isfinite(float(scan_timing[key]))
+                        for key in required if key != 'model')
+                    or float(scan_timing['duration_s']) <= 0):
+                raise ValueError('Invalid LiDAR scan timing')
+        self.rows.append(dict(schema=schema,receipt_unix_s=receipt_unix_s,
             stamp=dict(sec=stamp.sec,nanosec=stamp.nanosec),
+            scan_boundary_timing=scan_timing,
+            published_scan_time_s=published_scan_time_s,
             angle_increment=increment,
             raw_clockwise_quality_angle_deg_distance_mm=[list(p) for p in raw],
             published_ranges_m=[v if math.isfinite(v) else None for v in ranges]))

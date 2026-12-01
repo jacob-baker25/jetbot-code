@@ -192,6 +192,33 @@ class BatchedReaderTest(unittest.TestCase):
                                  [(1, i, 400) for i in range(8)]])
         self.assertEqual(lidar.discarded_partial_scans, 1)
 
+    def test_scan_boundaries_are_preserved_as_passive_timing_metadata(self):
+        lidar = reader.BatchedRPLidar('fake')
+
+        def measures(*args):
+            for boundary, distance in ((1.0, 100), (2.0, 200), (3.0, 300)):
+                lidar.last_packet_mono_s = boundary
+                lidar.last_packet_unix_s = 1000.0 + boundary
+                yield True, 1, 0, distance
+                for angle in range(1, 8):
+                    lidar.last_packet_mono_s = boundary + angle / 100.0
+                    lidar.last_packet_unix_s = 1000.0 + boundary + angle / 100.0
+                    yield False, 1, angle, distance
+
+        lidar.iter_measures = measures
+        scans = list(lidar.iter_scans())
+        self.assertEqual(len(scans), 2)
+        self.assertIsInstance(scans[0], reader.TimedScan)
+        self.assertEqual(scans[0], [(1, angle, 100) for angle in range(8)])
+        self.assertEqual(scans[0].timing(), {
+            'model': 'normal_packet_boundary_wire_estimate_v1',
+            'start_mono_s': 1.0,
+            'start_unix_s': 1001.0,
+            'end_mono_s': 2.0,
+            'end_unix_s': 1002.0,
+            'duration_s': 1.0,
+        })
+
     def test_prefetched_scan_boundary_cannot_bypass_overflow_limit(self):
         lidar = reader.BatchedRPLidar('fake')
         lidar.capture_active = True

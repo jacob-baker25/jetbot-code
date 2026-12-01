@@ -561,6 +561,27 @@ live bridge change.  Accept only if replay timing passes and map coherence,
 false barriers, and final pose improve without a new failure; otherwise reject
 this timestamp model and move to acquisition phase/order validation.
 
+The immutable replay rejected that reconstructed timestamp model.  After a
+future scheduling anchor and 0.5x playback removed control timing pressure,
+the unchanged control passed with zero late messages and 0.024 s maximum
+lateness.  It produced 30 Karto states (13 accepted and 16 rejected sequential
+matches).  The corrected run changed scan-gate selection at the first turn,
+produced only 29 states (12 accepted and 16 rejected), and triggered a
+3.49-second processing pause followed by a 174-message catch-up burst.  Its
+map therefore is not a valid quality comparison; diagnostically, it retained
+the same duplicated walls and false barriers rather than showing a compelling
+improvement.  Per-message timing outside the single burst remained normal, so
+the failure is the interaction between the shifted scan pose/keyframe and the
+mapper, not general Python correction overhead.
+
+Do not rerun or tune this lower-bound model.  The bridge stamps a revolution
+only after resampling and publishing work, while the database lacks the raw
+serial boundary time needed to recover the unknown common offset.  The next
+capture adds passive scan-start and scan-end boundary observations to the
+bounded raw-input artifact without changing the published stamp or mapper
+input.  Validate those observations on a stationary flat wall and corner
+before considering a ROS-compliant first-ray stamp or live deskew.
+
 ### Branch A: sensor/timing defect
 
 Timestamp scan boundaries in the serial reader, preserve raw received order,

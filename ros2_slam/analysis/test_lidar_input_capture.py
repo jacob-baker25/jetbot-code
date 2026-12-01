@@ -39,6 +39,20 @@ class InputCaptureTest(unittest.TestCase):
             self.assertEqual(rows[0]['stamp'],dict(sec=12,nanosec=345))
             self.assertEqual(ranges,[float('inf')]*360)
 
+    def test_boundary_timing_is_preserved_in_schema_two(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/'timed.jsonl';c=capture.LidarInputCapture(path,1)
+            raw=[[10,12.625,1234.5]];ranges=[float('inf')]*360
+            timing=dict(model='normal_packet_boundary_wire_estimate_v1',
+                        start_mono_s=10.0,start_unix_s=100.0,
+                        end_mono_s=10.1,end_unix_s=100.1,duration_s=.1)
+            c.record(raw,ranges,SimpleNamespace(sec=12,nanosec=345),
+                     .0174532925,100.2,timing,.1)
+            c.save();row=json.loads(path.read_text())
+            self.assertEqual(row['schema'],2)
+            self.assertEqual(row['scan_boundary_timing'],timing)
+            self.assertEqual(row['published_scan_time_s'],.1)
+
     def test_disabled(self):
         c=capture.LidarInputCapture(None,0);self.record(c);c.save()
         self.assertEqual(c.summary()['recorded'],0)

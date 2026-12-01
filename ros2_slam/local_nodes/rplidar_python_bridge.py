@@ -150,7 +150,10 @@ class RPLidarBridge(Node):
         msg.intensities = intensities
 
         self.publisher.publish(msg)
-        self.input_capture.record(scan, ranges, msg.header.stamp, angle_increment, now)
+        scan_timing = scan.timing() if hasattr(scan, 'timing') else None
+        self.input_capture.record(
+            scan, ranges, msg.header.stamp, angle_increment, now,
+            scan_timing, msg.scan_time)
 
     def run(self):
         self.get_logger().info('Starting RPLidar scan loop')
