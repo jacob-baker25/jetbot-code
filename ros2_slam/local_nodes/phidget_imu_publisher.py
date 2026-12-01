@@ -15,6 +15,7 @@ import queue
 import time
 
 from imu_planar import DeviceTimeMapper, robot_yaw_rate_rad_s, split_stamp_ns
+from graceful_signals import install_sigterm_as_keyboard_interrupt
 
 
 GYRO_Z_VARIANCE = 1.0e-5
@@ -24,6 +25,7 @@ SOURCE_GAP_REPORT_MS = 100.0
 
 
 def main():
+    install_sigterm_as_keyboard_interrupt()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--topic", default="/imu/data_raw")
     parser.add_argument("--frame", default="base_link")

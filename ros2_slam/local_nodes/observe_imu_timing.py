@@ -9,8 +9,11 @@ import json
 import math
 import time
 
+from graceful_signals import install_sigterm_as_keyboard_interrupt
+
 
 def main():
+    install_sigterm_as_keyboard_interrupt()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", help="New JSONL file; will not overwrite")
     parser.add_argument("--seconds", type=float, default=180.0)

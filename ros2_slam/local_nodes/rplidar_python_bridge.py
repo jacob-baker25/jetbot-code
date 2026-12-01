@@ -12,6 +12,7 @@ from sensor_msgs.msg import LaserScan
 from rplidar import RPLidarException
 from lidar_serial_reader import BoundedRPLidar, BatchedRPLidar
 from lidar_input_capture import LidarInputCapture
+from graceful_signals import install_sigterm_as_keyboard_interrupt
 
 from lidar_scan_geometry import (
     NUM_BINS,
@@ -237,6 +238,7 @@ class RPLidarBridge(Node):
 
 
 def main(args=None):
+    install_sigterm_as_keyboard_interrupt()
     rclpy.init(args=args)
 
     node = None
