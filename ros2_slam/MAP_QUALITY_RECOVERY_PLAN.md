@@ -582,6 +582,31 @@ bounded raw-input artifact without changing the published stamp or mapper
 input.  Validate those observations on a stationary flat wall and corner
 before considering a ROS-compliant first-ray stamp or live deskew.
 
+The first passive home-table timing capture passed at commit `0fe1f0b` and is
+valid for timing/order evidence, not controlled scene geometry.  All 600 scan
+boundaries formed an unbroken chain.  Boundary duration was exceptionally
+stable (0.07144 s median, 0.07270 s p99, 0.07673 s maximum), and 99.55 percent
+of 127,224 adjacent raw angle steps followed the expected increasing hardware
+order.  There were no read timeouts, recoveries, overflows, discarded partial
+scans, or capture budget drops.
+
+The current bridge stamp followed the measured end boundary by 0.01146 s at
+the median and 0.01634 s at p99.  It therefore followed the first-ray boundary
+by 0.08285 s at the median, 0.08828 s at p99, and 0.10176 s at maximum.  This
+is much larger and better identified than the rejected database-only lower
+bound.  The bridge's publication-to-publication `scan_time` also reported a
+false 2.5635 s first scan versus a measured 0.07347 s revolution, and one later
+processing pause inflated it by 0.01629 s.  Boundary duration itself did not
+show those pauses.
+
+These measurements justify a candidate that derives `scan_time` from adjacent
+serial boundaries and represents first-ray time explicitly.  They do not yet
+justify deploying it into moving SLAM: the table scene has no measured wall
+geometry and no motion.  The next lab gate remains a stationary measured wall
+and 90-degree corner using the same raw capture, followed by one slow,
+controlled turn capture with synchronized pose.  Only those data may select a
+live first-ray stamp or raw-order deskew implementation.
+
 ### Branch A: sensor/timing defect
 
 Timestamp scan boundaries in the serial reader, preserve raw received order,

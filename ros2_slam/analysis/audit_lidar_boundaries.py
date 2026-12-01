@@ -56,7 +56,9 @@ def audit(path):
     stamp_delays = []
     delivery_delays = []
     conversion_delays = []
+    first_ray_stamp_delays = []
     duration_differences = []
+    published_duration_outliers = []
     angle_steps = []
     raw_points = 0
     boundary_chain_errors = 0
@@ -80,12 +82,21 @@ def audit(path):
         published = float(row["published_scan_time_s"])
         published_durations.append(published)
         duration_differences.append(published - duration)
+        if abs(published - duration) > .01:
+            published_duration_outliers.append({
+                "row": index,
+                "published_scan_time_s": published,
+                "boundary_duration_s": duration,
+                "difference_s": published - duration,
+            })
         boundary_end_unix = float(timing["end_unix_s"])
+        boundary_start_unix = float(timing["start_unix_s"])
         bridge_entry = float(row["receipt_unix_s"])
         publish_stamp = stamp_seconds(row["stamp"])
         delivery_delays.append(bridge_entry - boundary_end_unix)
         conversion_delays.append(publish_stamp - bridge_entry)
         stamp_delays.append(publish_stamp - boundary_end_unix)
+        first_ray_stamp_delays.append(publish_stamp - boundary_start_unix)
 
         points = row["raw_clockwise_quality_angle_deg_distance_mm"]
         raw_points += len(points)
@@ -106,9 +117,13 @@ def audit(path):
         "published_scan_time_s": distribution(published_durations),
         "published_minus_boundary_duration_s": distribution(
             duration_differences),
+        "published_duration_outliers_over_0_010_s": (
+            published_duration_outliers),
         "boundary_end_to_bridge_entry_s": distribution(delivery_delays),
         "bridge_entry_to_publish_stamp_s": distribution(conversion_delays),
         "boundary_end_to_publish_stamp_s": distribution(stamp_delays),
+        "boundary_start_to_publish_stamp_s": distribution(
+            first_ray_stamp_delays),
         "raw_angle_order": {
             "steps": len(angle_steps),
             "positive_steps": positive_steps,

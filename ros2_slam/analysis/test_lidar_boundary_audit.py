@@ -61,6 +61,10 @@ class LidarBoundaryAuditTest(unittest.TestCase):
             result["boundary_end_to_bridge_entry_s"]["median"], .002)
         self.assertAlmostEqual(
             result["boundary_end_to_publish_stamp_s"]["median"], .007)
+        self.assertAlmostEqual(
+            result["boundary_start_to_publish_stamp_s"]["median"], .107)
+        self.assertEqual(
+            result["published_duration_outliers_over_0_010_s"], [])
 
 
 if __name__ == "__main__":
