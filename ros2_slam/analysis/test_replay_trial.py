@@ -87,6 +87,10 @@ class ReplayTrialTest(unittest.TestCase):
         self.assertTrue(parser.parse_args(common + [
             "--correct-lidar-publish-delay"
         ]).correct_lidar_publish_delay)
+        self.assertAlmostEqual(parser.parse_args(common).schedule_lead, 0.75)
+        self.assertAlmostEqual(parser.parse_args(common + [
+            "--schedule-lead", "1.25"
+        ]).schedule_lead, 1.25)
 
 
 if __name__ == "__main__":

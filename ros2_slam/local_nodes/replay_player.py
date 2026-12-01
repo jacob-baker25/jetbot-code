@@ -527,7 +527,8 @@ class ReplayPlayer(Node):
 
 
 def replay(database, node, rate=1.0, start_delay=2.0, linger=1.0,
-           maximum_lateness=0.25, maximum_scan_rotation=None,
+           schedule_lead=0.75, maximum_lateness=0.25,
+           maximum_scan_rotation=None,
            maximum_scan_translation=None, deskew_scans=False,
            stationary_median_scans=False,
            correct_lidar_publish_delay=False,
@@ -567,8 +568,11 @@ def replay(database, node, rate=1.0, start_delay=2.0, linger=1.0,
                 VERSION, rate, metadata["rows"], metadata["duration_s"]),
             flush=True)
         time.sleep(start_delay)
-        start_mono = time.monotonic()
-        start_unix = time.time()
+        # Anchor the first captured event in the near future.  Sleeping before
+        # this point allows ROS discovery, but without a future anchor the
+        # first publish and JSON decode are late by construction.
+        start_mono = time.monotonic() + schedule_lead
+        start_unix = time.time() + schedule_lead
         mapper = StampMapper(metadata["first_receipt_unix"], start_unix, rate)
         print("REPLAY_PLAYER_START", flush=True)
         cursor = connection.execute(
@@ -652,6 +656,7 @@ def main(args=None):
     parser.add_argument("--rate", type=float, default=1.0)
     parser.add_argument("--start-delay", type=float, default=2.0)
     parser.add_argument("--linger", type=float, default=1.0)
+    parser.add_argument("--schedule-lead", type=float, default=0.75)
     parser.add_argument("--maximum-lateness", type=float, default=0.25)
     parser.add_argument("--maximum-scan-rotation-degrees", type=float)
     parser.add_argument("--maximum-scan-translation-meters", type=float)
@@ -663,7 +668,8 @@ def main(args=None):
     parser.add_argument("--laser-y", type=float, default=0.0)
     parser.add_argument("--laser-yaw", type=float, default=math.pi)
     parsed = parser.parse_args(args)
-    if parsed.rate <= 0 or parsed.start_delay < 0 or parsed.linger < 0:
+    if (parsed.rate <= 0 or parsed.start_delay < 0 or parsed.linger < 0
+            or parsed.schedule_lead < 0):
         parser.error("rate must be positive; delays must be nonnegative")
     if parsed.maximum_lateness <= 0:
         parser.error("maximum lateness must be positive")
@@ -691,7 +697,7 @@ def main(args=None):
     try:
         summary = replay(
             parsed.database, node, parsed.rate, parsed.start_delay,
-            parsed.linger, parsed.maximum_lateness,
+            parsed.linger, parsed.schedule_lead, parsed.maximum_lateness,
             (math.radians(parsed.maximum_scan_rotation_degrees)
              if parsed.maximum_scan_rotation_degrees is not None else None),
             parsed.maximum_scan_translation_meters,

@@ -204,6 +204,7 @@ def parser():
     result.add_argument("--gate-mode", default="euclidean_heading")
     result.add_argument("--rate", type=float, default=1.0)
     result.add_argument("--maximum-lateness", type=float, default=0.25)
+    result.add_argument("--schedule-lead", type=float, default=0.75)
     result.add_argument("--maximum-scan-rotation-degrees", type=float)
     result.add_argument("--maximum-scan-translation-meters", type=float)
     result.add_argument("--deskew-scans", action="store_true")
@@ -219,8 +220,10 @@ def parser():
 
 def main(args=None):
     parsed = parser().parse_args(args)
-    if parsed.rate <= 0 or parsed.maximum_lateness <= 0:
-        parser().error("rate and maximum lateness must be positive")
+    if (parsed.rate <= 0 or parsed.maximum_lateness <= 0
+            or parsed.schedule_lead < 0):
+        parser().error(
+            "rate and maximum lateness must be positive; lead nonnegative")
     if (parsed.maximum_scan_rotation_degrees is not None
             and not 0 < parsed.maximum_scan_rotation_degrees <= 180):
         parser().error("maximum scan rotation must be in (0, 180] degrees")
@@ -282,6 +285,7 @@ def main(args=None):
         "gate_mode": parsed.gate_mode,
         "rate": parsed.rate,
         "maximum_lateness_s": parsed.maximum_lateness,
+        "schedule_lead_s": parsed.schedule_lead,
         "maximum_scan_rotation_degrees": parsed.maximum_scan_rotation_degrees,
         "maximum_scan_translation_meters": (
             parsed.maximum_scan_translation_meters),
@@ -329,6 +333,7 @@ def main(args=None):
                 "--rate", str(parsed.rate),
                 "--start-delay", "3",
                 "--linger", "2",
+                "--schedule-lead", str(parsed.schedule_lead),
                 "--maximum-lateness", str(parsed.maximum_lateness),
             ]
         if parsed.maximum_scan_rotation_degrees is not None:

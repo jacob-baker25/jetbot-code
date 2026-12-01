@@ -299,6 +299,7 @@ class ReplayPlayerTest(unittest.TestCase):
         self.assertIn("deskewer.deskew(payload)", source)
         self.assertIn('"stationary_median_scans":', source)
         self.assertIn('"scan_timestamp_correction":', source)
+        self.assertIn('parser.add_argument("--schedule-lead"', source)
 
 
 if __name__ == "__main__":
