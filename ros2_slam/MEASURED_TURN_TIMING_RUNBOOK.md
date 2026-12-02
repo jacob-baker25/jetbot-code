@@ -33,6 +33,15 @@ measured scan boundaries, records passive IMU and scan receipts, logs every
 teleop key/motor/watchdog event, shuts the LiDAR down gracefully, audits the
 capture, and creates `/dev/shm/lidar_turn_90_reference_01.tar.gz`.
 
+For the direction-reversal control, pass the optional direction explicitly:
+
+```bash
+bash ros2_slam/run_turn_timing_capture.sh lidar_turn_90_right_reference_01 right
+```
+
+The printed instructions will then require `D` rather than `A`.  The default
+remains `left` for compatibility with the earlier captures.
+
 ## Decision gate
 
 - Capture transport: zero boundary-chain errors, overflows, recoveries, timeouts,

@@ -1,12 +1,22 @@
 #!/usr/bin/env bash
 set -eo pipefail
 
-if [ "$#" -ne 1 ] || ! [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9_-]{0,70}$ ]]; then
-  echo "usage: $0 SHORT_TRIAL_NAME" >&2
+if [ "$#" -lt 1 ] || [ "$#" -gt 2 ] ||
+   ! [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9_-]{0,70}$ ]]; then
+  echo "usage: $0 SHORT_TRIAL_NAME [left|right]" >&2
   exit 2
 fi
 
 trial=$1
+direction=${2:-left}
+case "$direction" in
+  left) turn_key=A ;;
+  right) turn_key=D ;;
+  *)
+    echo "STOP: direction must be left or right" >&2
+    exit 2
+    ;;
+esac
 script_root=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 local_nodes="$script_root/local_nodes"
 output="/dev/shm/$trial"
@@ -146,7 +156,7 @@ fi
 echo
 echo "CAPTURE READY"
 echo "1. Keep the robot still for 5 seconds."
-echo "2. Tap A repeatedly for a slow left turn; do not depend on holding it."
+echo "2. Tap $turn_key repeatedly for a slow $direction turn; do not depend on holding it."
 echo "3. Press SPACE when the chassis is aligned to the perpendicular reference."
 echo "4. Keep the robot still for 5 seconds, then press Q."
 echo

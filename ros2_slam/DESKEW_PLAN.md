@@ -227,3 +227,45 @@ and raw-angle-progress per-point correction.  Compare them against the exact
 guarded-strict baseline; preserve the existing matcher, closure policy, raw
 scan topic, and a safe fallback.  Advance to live mapping only if corrected
 corner geometry improves without reducing closure or navigation clearance.
+
+## Externally referenced turn and clock-offset decision (2026-12-02)
+
+The command-logged repeat is internally valid.  It contains 557 LiDAR scans,
+2,216 IMU samples, 211 stationary scans before motion, and 241 after motion.
+There were no reader overflows, recoveries, partial-scan discards, IMU drops,
+or scan-boundary chain errors.  The physical revolution median was 73.62 ms;
+the current publish stamp was a median 11.65 ms after the measured boundary
+end.  Teleop recorded three commanded-motion episodes totaling 2.653 s.  The
+last stop came from the 0.15 s watchdog rather than a Space key, so command
+history is known rather than inferred.
+
+The robot did not turn 90 degrees.  Bias-corrected IMU integration gives
+83.76 degrees, while independent before/after LiDAR profile alignment gives
+83.70 degrees for all nine combinations of scan window and 1.5--2.5 m range.
+The 0.06-degree sensor disagreement passes the sensor-consistency gate by a
+wide margin and supports a real roughly 6-degree underturn.  Because the floor
+alignment was reported only as approximate, this capture does not meet the
+separate absolute-reference gate and must not be described as a measured
+90-degree validation.
+
+The repeat also exposes a cross-sensor time offset that must be resolved before
+choosing a deskew implementation.  The current IMU `DeviceTimeMapper` anchors
+the first device timestamp to callback receipt and explicitly does not estimate
+USB delivery latency.  On this capture, raw-angle-progress correction has its
+best wall agreement when LiDAR ray times query IMU poses 20--25 ms later.  The
+optimum is 25 ms in both temporal halves and both odd/even scan partitions
+(one partition rounds to 20 ms).  Applying the same held-out analysis to the
+independent 2026-12-01 capture also selects 25 ms in every partition.  On the
+new capture, the fixed 25 ms candidate raises moving-point support within 1 cm
+from 40.0% under the publish-stamp model to 68.3%, raises 2 cm support from
+75.7% to 87.1%, and lowers the median residual from 12.29 mm to 7.16 mm.
+
+This is evidence for a stable IMU-to-LiDAR offset, not yet proof that the cause
+is USB latency or that 25 ms is production-safe.  The next hardware action is
+one otherwise identical clockwise turn.  A real clock offset must retain the
+same positive time correction when rotation direction reverses; a geometry or
+sign artifact will not.  Do not tune the matcher, enable live deskew, or hard
+code 25 ms before this direction-reversal gate.  If it generalizes, implement
+an opt-in configurable IMU acquisition-latency correction, retain zero as the
+fallback, and then compare publish, boundary-end, and per-ray timing on saved
+route data before a live mapping trial.

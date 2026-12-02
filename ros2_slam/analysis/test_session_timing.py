@@ -191,6 +191,8 @@ class SessionTimingTest(unittest.TestCase):
         self.assertIn('if [ -s "$ready_file" ]; then', source)
         self.assertNotIn("grep -q 'Starting RPLidar scan loop'", source)
         self.assertNotIn("grep -q 'Publishing /imu/data_raw'", source)
+        self.assertIn('right) turn_key=D', source)
+        self.assertIn('left) turn_key=A', source)
 
     def fixture(self, extra_lag=.02):
         result = {"run_status": "complete", "checkpoints": [
