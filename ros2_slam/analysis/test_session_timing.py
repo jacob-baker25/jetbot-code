@@ -151,6 +151,8 @@ class SessionTimingTest(unittest.TestCase):
         original_open = open
         class Writer:
             def __init__(self, stream): self.stream = stream
+            def __enter__(self): return self
+            def __exit__(self, kind, value, traceback): self.close()
             def write(self, payload): writes.append(calls[0]); return self.stream.write(payload)
             def writelines(self, lines): writes.append(calls[0]); return self.stream.writelines(lines)
             def flush(self): writes.append(calls[0]); return self.stream.flush()
