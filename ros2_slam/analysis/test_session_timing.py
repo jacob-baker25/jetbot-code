@@ -157,7 +157,10 @@ class SessionTimingTest(unittest.TestCase):
         observer.open = lambda *a, **kw: Writer(original_open(*a, **kw))
         with tempfile.TemporaryDirectory() as folder:
             target = str(Path(folder) / "capture.jsonl")
-            args = ["observer", target, "--quiet-memory", "--include-odom", "--include-scan", "--seconds", "1"]
+            ready = str(Path(folder) / "ready.json")
+            args = ["observer", target, "--quiet-memory", "--include-odom",
+                    "--include-scan", "--ready-file", ready,
+                    "--seconds", "1"]
             with mock.patch.dict(sys.modules, modules), mock.patch.object(sys, "argv", args):
                 with contextlib.redirect_stdout(io.StringIO()) as output:
                     observer.main()
@@ -165,7 +168,11 @@ class SessionTimingTest(unittest.TestCase):
                 with self.assertRaises(FileExistsError): observer.main()
             import json
             records = [json.loads(line) for line in Path(target).read_text().splitlines()]
-        self.assertEqual(writes, [5])
+            ready_payload = json.loads(Path(ready).read_text())
+        self.assertEqual(writes[-1], 5)
+        self.assertTrue(all(value == 1 for value in writes[:-1]))
+        self.assertGreaterEqual(ready_payload["imu_count"], 1)
+        self.assertGreaterEqual(ready_payload["scan_count"], 1)
         scans = [r for r in records if r["kind"] == "scan"]
         self.assertEqual(len(scans), 5)
         self.assertEqual(scans[-1]["bins"], 360)

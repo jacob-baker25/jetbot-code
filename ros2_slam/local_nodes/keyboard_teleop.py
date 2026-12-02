@@ -5,8 +5,10 @@ import time
 import select
 import termios
 import tty
+import os
 
 from jetbot import Robot
+from teleop_event_log import TeleopEventLog
 
 
 # --------------------------------------------------
@@ -36,6 +38,8 @@ class KeyboardTeleop:
 
     def __init__(self):
         self.robot = Robot()
+        self.event_log = TeleopEventLog(
+            os.environ.get('JETBOT_TELEOP_EVENT_PATH'))
 
         self.speed = DRIVE_SPEED
         self.turn_speed = TURN_SPEED
@@ -48,10 +52,14 @@ class KeyboardTeleop:
         right_cmd = clamp(right * MOTOR_DIR_R * BIAS_R)
 
         self.robot.set_motors(left_cmd, right_cmd)
+        self.event_log.record(
+            'motor_command', left_input=left, right_input=right,
+            left_output=left_cmd, right_output=right_cmd)
 
-    def stop(self):
+    def stop(self, reason='explicit'):
         self.drive(0.0, 0.0)
         self.moving = False
+        self.event_log.record('stop', reason=reason)
 
     def forward(self):
         self.drive(self.speed, self.speed)
@@ -127,27 +135,34 @@ def main():
                 key = sys.stdin.read(1).lower()
 
                 if key == 'w':
+                    teleop.event_log.record('key', key='w')
                     teleop.forward()
                     teleop.refresh_watchdog()
 
                 elif key == 's':
+                    teleop.event_log.record('key', key='s')
                     teleop.backward()
                     teleop.refresh_watchdog()
 
                 elif key == 'a':
+                    teleop.event_log.record('key', key='a')
                     teleop.left()
                     teleop.refresh_watchdog()
 
                 elif key == 'd':
+                    teleop.event_log.record('key', key='d')
                     teleop.right()
                     teleop.refresh_watchdog()
 
                 elif key == ' ':
-                    teleop.stop()
+                    teleop.event_log.record('key', key='space')
+                    teleop.stop(reason='space')
                     print("\rSTOP                    ", end='', flush=True)
 
                 elif key in ['+', '=']:
                     teleop.speed = min(0.60, teleop.speed + 0.05)
+                    teleop.event_log.record(
+                        'speed', drive_speed=teleop.speed)
                     print(
                         "\rSpeed: {:.2f}              ".format(teleop.speed),
                         end='',
@@ -156,6 +171,8 @@ def main():
 
                 elif key == '-':
                     teleop.speed = max(0.15, teleop.speed - 0.05)
+                    teleop.event_log.record(
+                        'speed', drive_speed=teleop.speed)
                     print(
                         "\rSpeed: {:.2f}              ".format(teleop.speed),
                         end='',
@@ -163,16 +180,18 @@ def main():
                     )
 
                 elif key == 'q':
+                    teleop.event_log.record('key', key='q')
                     running = False
 
             if teleop.watchdog_expired():
-                teleop.stop()
+                teleop.stop(reason='watchdog')
 
     except KeyboardInterrupt:
         pass
 
     finally:
-        teleop.stop()
+        teleop.stop(reason='shutdown')
+        teleop.event_log.close()
         termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
         print("\nJetBot stopped.")
 

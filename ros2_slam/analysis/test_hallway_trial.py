@@ -205,6 +205,24 @@ class HallwayTrialTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             runner.lidar_resampling_command('python3 bridge.py', 'invalid')
 
+    def test_lidar_stamp_model_is_explicit_and_verified(self):
+        for mode in ('publish', 'boundary_end'):
+            command = runner.lidar_stamp_command('python3 bridge.py', mode)
+            self.assertEqual(command,
+                             'env JETBOT_LIDAR_STAMP_MODEL='+mode+' python3 bridge.py')
+            marker = 'LIDAR_STAMP_MODEL version=1 mode='+mode
+            runner.require_lidar_stamp(marker+'\n', mode)
+            with self.assertRaises(RuntimeError):
+                runner.require_lidar_stamp('', mode)
+        with self.assertRaises(ValueError):
+            runner.lidar_stamp_command('python3 bridge.py', 'invalid')
+        with mock.patch.object(
+                sys, 'argv',
+                ['trial', 'bad_stamp_pair', '--lidar-stamp-model',
+                 'boundary_end']):
+            with self.assertRaises(SystemExit):
+                runner.main()
+
     def test_lidar_contract_failure_prevents_any_process_start(self):
         with mock.patch.object(runner.subprocess, 'check_call',
                 side_effect=runner.subprocess.CalledProcessError(1,'driver contract')), \
@@ -509,6 +527,7 @@ class HallwayTrialTest(unittest.TestCase):
                 self.assertEqual(fake.LOCAL_NODES, str(ram / "sources"))
                 self.assertEqual(node.start_process('lidar', 'unchanged'),
                                  ('lidar', runner.lidar_input_command(
+                                     'env JETBOT_LIDAR_STAMP_MODEL=publish '
                                      'env JETBOT_LIDAR_RESAMPLING=legacy '
                                      'env JETBOT_LIDAR_READER=blocking unchanged',
                                      0,ram/'lidar_input.jsonl')))

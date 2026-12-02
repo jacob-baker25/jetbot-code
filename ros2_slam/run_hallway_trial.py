@@ -456,6 +456,12 @@ def lidar_resampling_command(command, mode):
     return 'env JETBOT_LIDAR_RESAMPLING='+mode+' '+command
 
 
+def lidar_stamp_command(command, mode):
+    if mode not in ('publish', 'boundary_end'):
+        raise ValueError('Unknown lidar stamp model')
+    return 'env JETBOT_LIDAR_STAMP_MODEL='+mode+' '+command
+
+
 def lidar_input_command(command, count, path):
     if not isinstance(count,int) or not 0<=count<=1200:
         raise ValueError('LiDAR input capture limit must be 0..1200')
@@ -480,6 +486,12 @@ def require_lidar_resampling(log, mode):
     expected = 'LIDAR_RESAMPLING version=1 mode='+mode
     if expected not in log.splitlines():
         raise RuntimeError('Lidar resampling marker missing/mismatched')
+
+
+def require_lidar_stamp(log, mode):
+    expected = 'LIDAR_STAMP_MODEL version=1 mode=' + mode
+    if expected not in log.splitlines():
+        raise RuntimeError('Lidar stamp marker missing/mismatched')
 
 
 def rf2o_deadband_command(command, mode):
@@ -564,6 +576,9 @@ def main():
                         help='Batched normal packets reduce serial calls; blocking retains prior reader')
     parser.add_argument('--lidar-resampling', choices=('legacy', 'cartesian'), default='legacy',
                         help='Cartesian mode uses bounded same-scan fractional-angle chords')
+    parser.add_argument('--lidar-stamp-model',
+                        choices=('publish', 'boundary_end'), default='publish',
+                        help='Opt-in measured scan-end stamps; default preserves publish stamps')
     parser.add_argument('--lidar-input-scans', type=int, default=0,
                         help='Capture up to 1200 pre-binning scans in RAM; default disabled')
     parser.add_argument('--matcher-profile', choices=('narrow', 'guarded', 'guarded_strict'),
@@ -596,6 +611,9 @@ def main():
     args = parser.parse_args()
     if not 0<=args.lidar_input_scans<=1200:
         parser.error('--lidar-input-scans must be 0..1200')
+    if (args.lidar_stamp_model == 'boundary_end'
+            and args.lidar_reader != 'batched'):
+        parser.error('--lidar-stamp-model boundary_end requires --lidar-reader batched')
     if not math.isfinite(args.turn_speed) or not 0.08 <= args.turn_speed <= 0.30:
         parser.error('--turn-speed must be finite and within 0.08..0.30')
     if (not math.isfinite(args.wheel_velocity_scale)
@@ -652,6 +670,7 @@ def main():
                 "rf2o_deadband": args.rf2o_deadband,
                 "lidar_reader": args.lidar_reader,
                 "lidar_resampling": args.lidar_resampling,
+                "lidar_stamp_model": args.lidar_stamp_model,
                 "lidar_input_scans": args.lidar_input_scans,
                 "record_replay": args.record_replay,
                 "replay_topics": list(topics) if args.record_replay else [],
@@ -722,6 +741,7 @@ def main():
                 if name == 'lidar':
                     command = lidar_reader_command(command, args.lidar_reader)
                     command = lidar_resampling_command(command, args.lidar_resampling)
+                    command = lidar_stamp_command(command, args.lidar_stamp_model)
                     command = lidar_input_command(command,args.lidar_input_scans,root/'lidar_input.jsonl')
                     manifest['lidar_command'] = command
                     write_json(root / 'trial_manifest.json', manifest)
@@ -742,9 +762,12 @@ def main():
                 require_lidar_reader(Path(self.process_log_paths['lidar']).read_text(), args.lidar_reader)
                 require_lidar_resampling(Path(self.process_log_paths['lidar']).read_text(),
                                          args.lidar_resampling)
+                require_lidar_stamp(Path(self.process_log_paths['lidar']).read_text(),
+                                    args.lidar_stamp_model)
                 require_lidar_input(Path(self.process_log_paths['lidar']).read_text(),args.lidar_input_scans)
                 print('Lidar acquisition policy: PASS; mode='+args.lidar_reader, flush=True)
                 print('Lidar resampling policy: PASS; mode='+args.lidar_resampling, flush=True)
+                print('Lidar stamp policy: PASS; mode='+args.lidar_stamp_model, flush=True)
                 if args.rf2o_deadband is not None:
                     print('RF2O estimate policy: PASS; deadband='+args.rf2o_deadband, flush=True)
                 if args.record_replay:

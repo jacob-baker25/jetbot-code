@@ -247,7 +247,9 @@ class LidarBridgeFailureTest(unittest.TestCase):
         modules = {'rclpy': ros, 'rclpy.node': node, 'sensor_msgs.msg': sensor,
                    'rplidar': vendor_module, 'lidar_serial_reader': reader,
                    'lidar_scan_geometry': geometry,
-                   'lidar_input_capture':load('input_capture_under_test',ROOT/'lidar_input_capture.py')}
+                   'lidar_input_capture':load('input_capture_under_test',ROOT/'lidar_input_capture.py'),
+                   'lidar_stamp_model':load('stamp_model_under_test',ROOT/'lidar_stamp_model.py'),
+                   'graceful_signals':load('graceful_under_test',ROOT/'graceful_signals.py')}
         with mock.patch.dict(sys.modules, modules):
             self.bridge = load('bridge_under_test', ROOT / 'rplidar_python_bridge.py')
 
@@ -299,6 +301,37 @@ class LidarBridgeFailureTest(unittest.TestCase):
         self.assertIs(args[0],raw)
         self.assertIs(args[1],msg.ranges)
         self.assertEqual(args[0][0][1],45.625)
+
+    def test_boundary_end_model_publishes_measured_stamp_and_duration(self):
+        class TimedScan(list):
+            def timing(self):
+                return {
+                    'start_mono_s': 1.0, 'start_unix_s': 12.17,
+                    'end_mono_s': 1.08, 'end_unix_s': 12.25,
+                    'duration_s': 0.08, 'model': 'test',
+                }
+
+        node = self.bridge.RPLidarBridge.__new__(self.bridge.RPLidarBridge)
+        stamp = types.SimpleNamespace(sec=0, nanosec=0)
+        node.get_clock = lambda: types.SimpleNamespace(
+            now=lambda: types.SimpleNamespace(
+                nanoseconds=12250000000, to_msg=lambda: stamp))
+        node.last_scan_time = 0
+        node.stamp_model = 'boundary_end'
+        node.publisher = mock.Mock()
+        node.input_capture = mock.Mock()
+        raw = TimedScan([(10, 45.625, 1234.5), (10, 90.25, 2000.0)])
+        with mock.patch.object(self.bridge.time, 'time', return_value=12.26), \
+             mock.patch.object(
+                self.bridge, 'LaserScan',
+                side_effect=lambda: types.SimpleNamespace(
+                    header=types.SimpleNamespace())):
+            node.publish_scan(raw)
+        msg = node.publisher.publish.call_args[0][0]
+        self.assertEqual((msg.header.stamp.sec, msg.header.stamp.nanosec),
+                         (12, 250000000))
+        self.assertAlmostEqual(msg.scan_time, 0.08)
+        self.assertAlmostEqual(msg.time_increment, 0.08 / 360.0)
 
 
 if __name__ == '__main__':

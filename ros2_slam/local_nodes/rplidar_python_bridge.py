@@ -13,6 +13,7 @@ from rplidar import RPLidarException
 from lidar_serial_reader import BoundedRPLidar, BatchedRPLidar
 from lidar_input_capture import LidarInputCapture
 from graceful_signals import install_sigterm_as_keyboard_interrupt
+from lidar_stamp_model import VALID_MODELS, select_scan_timing
 
 from lidar_scan_geometry import (
     NUM_BINS,
@@ -42,6 +43,10 @@ class RPLidarBridge(Node):
 
         reader_mode = os.environ.get('JETBOT_LIDAR_READER', 'blocking')
         self.resampling_mode = os.environ.get('JETBOT_LIDAR_RESAMPLING', 'legacy')
+        self.stamp_model = os.environ.get(
+            'JETBOT_LIDAR_STAMP_MODEL', 'publish')
+        if self.stamp_model not in VALID_MODELS:
+            raise ValueError('Unknown LiDAR stamp model: ' + self.stamp_model)
         if self.resampling_mode not in ('legacy', 'cartesian'):
             raise ValueError('Unknown lidar resampling: '+self.resampling_mode)
         self.input_capture = LidarInputCapture(
@@ -59,6 +64,8 @@ class RPLidarBridge(Node):
         print('LIDAR_ACQUISITION version=1 mode={} batch_bytes={} max_buffer_bytes=3000'.format(
             reader_mode, 200 if reader_mode == 'batched' else 5), flush=True)
         print('LIDAR_RESAMPLING version=1 mode={}'.format(self.resampling_mode), flush=True)
+        print('LIDAR_STAMP_MODEL version=1 mode={}'.format(
+            self.stamp_model), flush=True)
 
         self.recover_lidar_state()
 
@@ -114,7 +121,11 @@ class RPLidarBridge(Node):
 
     def publish_scan(self, scan):
         now = time.time()
-        scan_time = now - self.last_scan_time
+        scan_timing = scan.timing() if hasattr(scan, 'timing') else None
+        stamp_model = getattr(self, 'stamp_model', 'publish')
+        selected_timing = select_scan_timing(
+            stamp_model, now, self.last_scan_time,
+            scan_timing, NUM_BINS)
         self.last_scan_time = now
 
         if getattr(self, 'resampling_mode', 'legacy') == 'cartesian':
@@ -133,7 +144,17 @@ class RPLidarBridge(Node):
 
         msg = LaserScan()
 
-        msg.header.stamp = self.get_clock().now().to_msg()
+        ros_now = self.get_clock().now()
+        stamp = ros_now.to_msg()
+        if stamp_model == 'boundary_end':
+            clock_delta_s = abs(ros_now.nanoseconds / 1000000000.0 - now)
+            if clock_delta_s > 0.25:
+                raise ValueError(
+                    'Measured LiDAR stamps require ROS system time; '
+                    'clock delta {:.3f}s'.format(clock_delta_s))
+            stamp.sec = selected_timing['sec']
+            stamp.nanosec = selected_timing['nanosec']
+        msg.header.stamp = stamp
         msg.header.frame_id = 'laser_frame'
 
         angle_min, angle_max, angle_increment = laser_scan_angles()
@@ -141,8 +162,8 @@ class RPLidarBridge(Node):
         msg.angle_max = angle_max
         msg.angle_increment = angle_increment
 
-        msg.scan_time = float(scan_time)
-        msg.time_increment = float(scan_time / NUM_BINS)
+        msg.scan_time = selected_timing['scan_time_s']
+        msg.time_increment = selected_timing['time_increment_s']
 
         msg.range_min = RANGE_MIN_M
         msg.range_max = RANGE_MAX_M
@@ -151,7 +172,6 @@ class RPLidarBridge(Node):
         msg.intensities = intensities
 
         self.publisher.publish(msg)
-        scan_timing = scan.timing() if hasattr(scan, 'timing') else None
         self.input_capture.record(
             scan, ranges, msg.header.stamp, angle_increment, now,
             scan_timing, msg.scan_time)
@@ -232,6 +252,7 @@ class RPLidarBridge(Node):
         # Motor is stopped and serial disconnected before any capture disk I/O.
         self.input_capture.save()
         summary['input_capture'] = self.input_capture.summary()
+        summary['stamp_model'] = getattr(self, 'stamp_model', 'publish')
         summary.update(scan_count=self.scan_count, scan_delivery_max_s=self.scan_delivery_max_s,
                        conversion_publish_max_s=self.publish_max_s, slow_events=list(self.slow_events))
         print('LIDAR_TIMING_SUMMARY ' + json.dumps(summary, allow_nan=False), flush=True)

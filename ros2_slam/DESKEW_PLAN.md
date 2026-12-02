@@ -189,3 +189,41 @@ or incorrect translation poses between known stops.  First audit stationary
 scan repeatability and return quality at repeated poses, then perform a short
 tape-measured translation validation with a rigid, level sensor in a controlled
 scene.  Only after one cause is identified should mapping code change again.
+
+## Measured-boundary turn decision (2026-12-01)
+
+A synchronized raw LiDAR/Phidget capture in a measured right-angle corner now
+removes the largest uncertainty in the earlier deskew trial: the bridge recorded
+the serial reader's physical start and end boundary for every revolution.  The
+600-scan capture had no boundary-chain errors, overflows, recoveries, timeouts,
+or angle-order reversals.  The corner fit was 90.00 degrees with walls at about
+0.709 m and 0.996 m, consistent with tape measurements.
+
+The original analysis incorrectly reported a 45.2-degree turn because it chose
+only the longest of three motion bursts.  Correct integration gives 81.26
+degrees over the capture.  Independent stationary before/after LiDAR alignment
+gives 80.8--82.15 degrees across 27 reference-window, post-window, and range
+combinations (median 81.5 degrees).  The angle discrepancy is therefore a test
+control issue, not evidence of an IMU scale error.  The current keyboard helper
+depends on terminal key repeat while a 0.15 s watchdog is active, which split
+the maneuver into approximately 18.3, 16.2, and 45.2 degree bursts.
+
+Measured timing produces a motion-specific improvement.  Across all 36 scans
+rotating by at least 0.1 degree during acquisition, current publish-stamp wall
+support within 1 cm was 58.4%.  Measured boundary-end timing reached 67.9%, and
+per-point timing based on raw clockwise angular progress reached 72.6%.  Median
+wall residual fell from 5.34 mm to 3.04 mm and the bounded p95 residual fell
+from 49.4 mm to 24.6 mm.  For the 25 scans rotating 2--3.4 degrees per
+revolution, mean 1 cm support rose from 52.9% to 71.7%.  A stationary control
+was unchanged at 73.6%, supporting a motion-timing explanation rather than a
+general wall-fit artifact.
+
+Do not enable live deskew yet.  First repeat one externally referenced 90-degree
+turn with command-event logging, five stationary seconds on each side, and no
+translation.  Require LiDAR and integrated IMU rotation to agree within 2
+degrees and both to be within 5 degrees of the floor reference.  If this gate
+passes, implement two opt-in same-data candidates: measured boundary-end stamps
+and raw-angle-progress per-point correction.  Compare them against the exact
+guarded-strict baseline; preserve the existing matcher, closure policy, raw
+scan topic, and a safe fallback.  Advance to live mapping only if corrected
+corner geometry improves without reducing closure or navigation clearance.

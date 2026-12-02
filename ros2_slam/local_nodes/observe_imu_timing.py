@@ -23,6 +23,8 @@ def main():
                         help="Also passively timestamp raw and fused odometry arrivals")
     parser.add_argument("--include-scan", action="store_true",
                         help="Record /scan timing only, not range arrays")
+    parser.add_argument("--ready-file", default=None,
+                        help="Exclusively create JSON after both IMU and requested scan data arrive")
     args = parser.parse_args()
     if not math.isfinite(args.seconds) or not 0 < args.seconds <= 600:
         parser.error("--seconds must be in (0, 600]")
@@ -44,7 +46,20 @@ def main():
     state = {"count": 0, "last_receipt": None, "last_stamp_ns": None,
              "max_receipt_gap_s": 0.0, "max_stamp_gap_s": 0.0,
              "max_spin_s": 0.0, "max_loop_gap_s": 0.0,
-             "silence_reported": False}
+             "silence_reported": False, "scan_count": 0}
+    ready_written = [False]
+
+    def write_ready_if_complete():
+        if (ready_written[0] or not args.ready_file or state["count"] < 1 or
+                (args.include_scan and state["scan_count"] < 1)):
+            return
+        with open(args.ready_file, "x") as ready_stream:
+            json.dump({"version": 1, "imu_count": state["count"],
+                       "scan_count": state["scan_count"],
+                       "unix_s": time.time()}, ready_stream,
+                      allow_nan=False)
+            ready_stream.write("\n")
+        ready_written[0] = True
 
     def record(kind, **fields):
         fields.update(kind=kind, mono_s=time.monotonic(), unix_s=time.time())
@@ -81,6 +96,7 @@ def main():
                 now, receipt_gap, stamp_gap, age))
         state.update(last_receipt=now, last_stamp_ns=stamp_ns,
                      count=state["count"] + 1, silence_reported=False)
+        write_ready_if_complete()
 
     subscription = node.create_subscription(Imu, "/imu/data_raw", receive, qos)
     odom_subscriptions = []
@@ -121,6 +137,8 @@ def main():
                    ros_age_s=(node.get_clock().now().nanoseconds - stamp) / 1e9,
                    bins=len(msg.ranges))
             scan_previous[:] = [now, stamp]
+            state["scan_count"] += 1
+            write_ready_if_complete()
 
         scan_subscription = node.create_subscription(LaserScan, "/scan", receive_scan, qos)
     start = time.monotonic()
