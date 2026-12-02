@@ -11,6 +11,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 SESSION = ROOT / "local_nodes" / "mapping_session.py"
+sys.path.insert(0, str(ROOT / "local_nodes"))
 spec = importlib.util.spec_from_file_location("timing_check", str(ROOT / "analysis" / "check_session_timing.py"))
 timing = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(timing)
