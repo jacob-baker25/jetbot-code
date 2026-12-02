@@ -114,4 +114,3 @@ class DeskewRelayCore(object):
                 self.maximum_scan_rotation_rad),
             "maximum_point_correction_m": self.maximum_point_correction_m,
         }
-
