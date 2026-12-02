@@ -312,3 +312,11 @@ unit-test stationary/translation/rotation/fallback behavior, and run a
 stationary stack smoke test.  Then use one controlled L-route A/B to decide
 whether it improves corner geometry, pass overlap, closure, and 0.16 m-clearance
 connectivity.  Stop this branch if those map-level measures do not improve.
+
+Implementation status: commit `caa8554` adds the opt-in relay and its
+configuration gates.  It uses measured boundary-end stamps, zero clock offset,
+wheel-plus-Phidget poses, scan-end reference geometry, startup-only scan drops,
+and fatal post-readiness pose-coverage loss.  The replay runner can now select
+recorded raw `/scan` or corrected `/scan_slam`, allowing both maps to come from
+one physical capture.  The candidate has not yet passed its Jetson Python 3.6
+or stationary ROS-stack gates; follow `LIVE_DESKEW_RUNBOOK.md` before motion.
