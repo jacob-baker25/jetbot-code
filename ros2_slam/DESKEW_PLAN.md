@@ -313,7 +313,7 @@ stationary stack smoke test.  Then use one controlled L-route A/B to decide
 whether it improves corner geometry, pass overlap, closure, and 0.16 m-clearance
 connectivity.  Stop this branch if those map-level measures do not improve.
 
-Implementation status: commit `caa8554` adds the opt-in relay and its
+Implementation status: candidate `15d41db` adds the opt-in relay and its
 configuration gates.  It uses measured boundary-end stamps, zero clock offset,
 wheel-plus-Phidget poses, scan-end reference geometry, startup-only scan drops,
 and fatal post-readiness pose-coverage loss.  The replay runner can now select

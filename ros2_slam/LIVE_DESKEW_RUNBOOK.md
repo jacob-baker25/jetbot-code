@@ -1,7 +1,7 @@
 # Live deskew candidate runbook
 
 Pinned source commit:
-`caa85547a6c21804b6f853f4afa0a0c66c52af4a`
+`15d41db03fff483032f171a04742d6deb5c1e776`
 
 This candidate tests one claim only: measured scan-boundary timing plus
 zero-offset planar SE(2) correction can improve mapping when motion comes from
@@ -29,8 +29,8 @@ the result:
 (
 set -eo pipefail
 
-candidate=caa85547a6c21804b6f853f4afa0a0c66c52af4a
-source_root=/dev/shm/live-deskew-caa8554
+candidate=15d41db03fff483032f171a04742d6deb5c1e776
+source_root=/dev/shm/live-deskew-15d41db
 
 test ! -e "$source_root"
 
@@ -79,10 +79,10 @@ entire trial.
 (
 set -eo pipefail
 
-candidate=caa85547a6c21804b6f853f4afa0a0c66c52af4a
-source_root=/dev/shm/live-deskew-caa8554
+candidate=15d41db03fff483032f171a04742d6deb5c1e776
+source_root=/dev/shm/live-deskew-15d41db
 overlay_root=/dev/shm/guarded-strict-0c2ff5b
-trial=wheel_imu_deskew_stationary_caa8554_01
+trial=wheel_imu_deskew_stationary_15d41db_01
 
 test "$(git -C "$source_root" rev-parse HEAD)" = "$candidate"
 test -f "$overlay_root/ws/install/slam_toolbox/share/slam_toolbox/local_setup.bash"
