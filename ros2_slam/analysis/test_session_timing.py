@@ -185,6 +185,13 @@ class SessionTimingTest(unittest.TestCase):
         self.assertEqual(next(r for r in records if r["kind"] == "imu")["yaw_rate_rad_s"], .2)
         self.assertEqual(next(r for r in records if r["kind"] == "odom")["x_m"], 1.)
 
+    def test_turn_capture_readiness_uses_sample_verified_file_not_logs(self):
+        source = (ROOT / "run_turn_timing_capture.sh").read_text(
+            encoding="utf-8")
+        self.assertIn('if [ -s "$ready_file" ]; then', source)
+        self.assertNotIn("grep -q 'Starting RPLidar scan loop'", source)
+        self.assertNotIn("grep -q 'Publishing /imu/data_raw'", source)
+
     def fixture(self, extra_lag=.02):
         result = {"run_status": "complete", "checkpoints": [
             {"label": "start", "time_unix": 0}, {"label": "final", "time_unix": 30}]}

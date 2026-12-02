@@ -125,9 +125,10 @@ for unused_attempt in $(seq 1 40); do
      ! kill -0 "$observer_pid" 2>/dev/null; then
     break
   fi
-  if [ -s "$ready_file" ] &&
-     grep -q 'Starting RPLidar scan loop' "$output/lidar.log" 2>/dev/null &&
-     grep -q 'Publishing /imu/data_raw' "$output/imu.log" 2>/dev/null; then
+  # The observer creates this file only after receiving both a real IMU
+  # message and a real /scan message.  Do not gate on redirected log text:
+  # Python logging may remain buffered until the bridge shuts down.
+  if [ -s "$ready_file" ]; then
     ready=1
     break
   fi
