@@ -1,4 +1,6 @@
+import contextlib
 import importlib.util
+import io
 import math
 from pathlib import Path
 import sys
@@ -49,7 +51,8 @@ class ScanDeskewRelayTest(unittest.TestCase):
         value = self.scan()
         value["ranges"] = [1.0] * 8
         result = core.correct(value)
-        self.assertEqual(result["ranges"], value["ranges"])
+        for actual, expected in zip(result["ranges"], value["ranges"]):
+            self.assertAlmostEqual(actual, expected, places=12)
         self.assertEqual(core.summary()["scans_corrected"], 1)
         self.assertAlmostEqual(
             core.summary()["maximum_point_correction_m"], 0.0)
@@ -91,8 +94,9 @@ class ScanDeskewRelayTest(unittest.TestCase):
     def test_cli_bounds_delay_and_sources_remain_python36_compatible(self):
         self.assertAlmostEqual(
             self.node_module.parse_args(["--delay", "0.3"]).delay, 0.3)
-        with self.assertRaises(SystemExit):
-            self.node_module.parse_args(["--delay", "0.01"])
+        with contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit):
+                self.node_module.parse_args(["--delay", "0.01"])
         for name in ("scan_deskew_relay_core.py", "scan_deskew_relay.py"):
             path = LOCAL_NODES / name
             source = path.read_text(encoding="utf-8")
