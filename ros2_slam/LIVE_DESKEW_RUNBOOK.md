@@ -35,13 +35,14 @@ source_root=/dev/shm/live-deskew-caa8554
 test ! -e "$source_root"
 
 git clone \
-  --depth 1 \
+  --depth 10 \
   --single-branch \
   --branch analysis/map-quality-replay \
   https://github.com/jacob-baker25/jetbot-code.git \
   "$source_root"
 
 cd "$source_root"
+git checkout --detach "$candidate"
 test "$(git rev-parse HEAD)" = "$candidate"
 
 python3 -m unittest discover \
