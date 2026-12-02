@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "date": "2026-12-02",
+  "purpose": "Test whether a counterclockwise timing-offset optimum survives a clockwise direction reversal.",
+  "artifacts": {
+    "counterclockwise": {
+      "trial": "lidar_turn_90_reference_02",
+      "sha256": "0eb7f98a29d3eea5f2be23c084f56be4d8cef1af8628bf74d188da7a576a662c"
+    },
+    "clockwise": {
+      "trial": "lidar_turn_90_right_reference_01",
+      "sha256": "1ba7c5f137955726c5093c6d59fa1ee5a86804acd1564cf225aee89aa3222e86"
+    }
+  },
+  "clockwise_capture_validity": {
+    "lidar_scans": 482,
+    "imu_samples": 1938,
+    "stationary_scans_before": 246,
+    "stationary_scans_after": 120,
+    "moving_scans_over_0_1_deg": 34,
+    "boundary_chain_errors": 0,
+    "median_scan_duration_s": 0.07362848899356322,
+    "median_publish_after_boundary_end_s": 0.011423349380493164,
+    "commanded_motion_s": 2.9399337768554688,
+    "explicit_space_stop": true
+  },
+  "turn_angle_cross_check_deg": {
+    "counterclockwise": {
+      "imu": 83.756,
+      "lidar_profile": 83.7
+    },
+    "clockwise": {
+      "imu": -82.3581137460758,
+      "lidar_profile_minimum": -82.350000000001,
+      "lidar_profile_median": -82.300000000001,
+      "lidar_profile_maximum": -82.300000000001
+    },
+    "interpretation": "Both captures are genuine underturns; IMU and independent LiDAR profile alignment agree to about 0.06 degree in each direction."
+  },
+  "clockwise_moving_scan_comparison": {
+    "publish_stamp": {
+      "within_1cm_fraction": 0.36486486486486486,
+      "within_2cm_fraction": 0.5952088452088452,
+      "median_residual_m": 0.014544180886257094
+    },
+    "zero_offset_raw_angle_progress": {
+      "within_1cm_fraction": 0.6615479115479116,
+      "within_2cm_fraction": 0.8482800982800983,
+      "median_residual_m": 0.007385423919453227
+    },
+    "positive_25ms_raw_angle_progress": {
+      "within_1cm_fraction": 0.4203009828009828,
+      "within_2cm_fraction": 0.777487714987715,
+      "median_residual_m": 0.011569631273902922
+    },
+    "reversed_acquisition_order": {
+      "within_1cm_fraction": 0.33998771498771496,
+      "within_2cm_fraction": 0.6282248157248157,
+      "median_residual_m": 0.015007757442158511
+    }
+  },
+  "offset_cross_validation_ms": {
+    "clockwise_first_half": 0,
+    "clockwise_second_half": 0,
+    "clockwise_even_scans": 0,
+    "clockwise_odd_scans": 0,
+    "clockwise_all_tested_reference_windows_and_ranges": 0,
+    "counterclockwise_first_half": 25,
+    "counterclockwise_second_half": 25,
+    "counterclockwise_even_scans": 20,
+    "counterclockwise_odd_scans": 25
+  },
+  "decision": {
+    "fixed_25ms_offset_rejected": true,
+    "hard_code_cross_sensor_offset": false,
+    "measured_boundary_and_clockwise_acquisition_order_supported": true,
+    "live_map_improvement_proven": false,
+    "next_candidate": "opt-in zero-offset SE(2) deskew using measured LiDAR boundaries, Phidget yaw, and independent wheel translation",
+    "constraint": "Do not use RF2O translation to deskew the scan stream consumed by RF2O.",
+    "next_gate": "unit tests and stationary smoke, then one controlled L-route map-level A/B",
+    "stop_rule": "Stop if corner geometry, repeat-pass overlap, closure, and 0.16 m-clearance connectivity do not improve."
+  }
+}

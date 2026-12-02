@@ -269,3 +269,46 @@ code 25 ms before this direction-reversal gate.  If it generalizes, implement
 an opt-in configurable IMU acquisition-latency correction, retain zero as the
 fallback, and then compare publish, boundary-end, and per-ray timing on saved
 route data before a live mapping trial.
+
+## Clockwise reversal result and revised decision (2026-12-02)
+
+The clockwise control passed its capture-validity gates.  It contains 482
+LiDAR scans and 1,938 IMU samples with zero boundary-chain errors.  There were
+246 stationary scans before the turn, 120 after it, and 34 scans containing
+more than 0.1 degree of motion.  Physical revolution duration was 73.63 ms at
+the median, and the publish stamp followed the measured boundary end by
+11.42 ms at the median.  Teleop recorded five short command episodes totaling
+2.940 s, including an explicit Space stop.
+
+This turn was also a real underturn.  Bias-corrected IMU integration gives
+-82.36 degrees, while before/after LiDAR profile alignment gives -82.30 to
+-82.35 degrees over all nine combinations of scan window and 1.5--2.5 m range.
+The roughly 0.06-degree disagreement repeats the counterclockwise sensor
+agreement and rules out IMU scale or sign error as the explanation for the
+reported underturns.
+
+The direction-reversal gate rejects the fixed +25 ms correction.  Every
+clockwise temporal split, odd/even partition, scan-window choice, and tested
+range limit selects 0 ms; +25 ms degrades the result.  Therefore the earlier
+counterclockwise optimum was a direction- or scene-dependent residual, not a
+portable clock calibration.  Do not hard-code an IMU-to-LiDAR latency offset.
+
+Measured per-ray acquisition timing remains useful.  On the clockwise moving
+scans, zero-offset raw-angle-progress correction raises endpoint support within
+1 cm from 36.5% under publish-stamp timing to 66.2%, raises 2 cm support from
+59.5% to 84.8%, and lowers median residual from 14.54 mm to 7.39 mm.  Reversing
+the acquisition order performs substantially worse, while applying the same
+correction to stationary scans changes the metrics by less than 0.04 percentage
+point.  This supports the acquisition order and the need to use measured scan
+boundaries, but it is not yet a navigation-map qualification.
+
+The next implementation candidate is consequently zero-offset planar SE(2)
+deskew using measured boundary timing, Phidget yaw, and independent wheel
+translation.  RF2O translation must not be used to deskew the same scan stream
+that RF2O consumes because that would create a circular estimator.  Keep this
+candidate opt-in and restricted to `wheel_imu_yaw`; preserve the unmodified
+scan and guarded-strict baseline.  Before another route, add the deskew relay,
+unit-test stationary/translation/rotation/fallback behavior, and run a
+stationary stack smoke test.  Then use one controlled L-route A/B to decide
+whether it improves corner geometry, pass overlap, closure, and 0.16 m-clearance
+connectivity.  Stop this branch if those map-level measures do not improve.
