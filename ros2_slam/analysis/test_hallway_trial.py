@@ -223,6 +223,30 @@ class HallwayTrialTest(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 runner.main()
 
+    def test_scan_deskew_is_explicit_bounded_and_verified(self):
+        marker = (
+            'SCAN_DESKEW_RELAY_READY version=1 '
+            'mode=measured_boundary_zero_offset_se2 '
+            'pose_source=wheel_translation_plus_phidget_yaw delay_s=0.300')
+        runner.require_scan_deskew(marker + '\n', True)
+        runner.require_scan_deskew('', False)
+        with self.assertRaises(RuntimeError):
+            runner.require_scan_deskew('', True)
+        with self.assertRaises(RuntimeError):
+            runner.require_scan_deskew(marker + '\n', False)
+        invalid = [
+            ['trial', 'bad_odom', '--deskew-scans'],
+            ['trial', 'bad_stamp', '--deskew-scans', '--odom',
+             'wheel_imu_yaw'],
+            ['trial', 'bad_resampling', '--deskew-scans', '--odom',
+             'wheel_imu_yaw', '--lidar-stamp-model', 'boundary_end',
+             '--lidar-reader', 'batched'],
+        ]
+        for arguments in invalid:
+            with mock.patch.object(sys, 'argv', arguments):
+                with self.assertRaises(SystemExit):
+                    runner.main()
+
     def test_lidar_contract_failure_prevents_any_process_start(self):
         with mock.patch.object(runner.subprocess, 'check_call',
                 side_effect=runner.subprocess.CalledProcessError(1,'driver contract')), \
@@ -410,6 +434,7 @@ class HallwayTrialTest(unittest.TestCase):
             LASER_YAW=0.,
             BASE_FRAME='base_link',
             LASER_FRAME='laser',
+            SCAN_DESKEW_ENABLED=False,
         )
         session_method('start_stack', namespace)(node)
         self.assertEqual(started, [
@@ -439,6 +464,7 @@ class HallwayTrialTest(unittest.TestCase):
             WHEEL_VELOCITY_SCALE=-0.0076,
             WHEEL_MAXIMUM_GAP=.1,
             WHEEL_PUBLISH_RATE=20.0,
+            SCAN_DESKEW_ENABLED=False,
         )
         session_method('start_stack', namespace)(node)
         self.assertEqual(started, [
@@ -451,6 +477,32 @@ class HallwayTrialTest(unittest.TestCase):
                       commands['imu_yaw_odom'])
         self.assertIn('odom_topic:=/odom_rf2o_raw', commands['rf2o'])
         self.assertIn('publish_tf:=false', commands['rf2o'])
+
+    def test_wheel_imu_deskew_replaces_only_the_scan_relay(self):
+        import shlex
+        started = []
+        commands = {}
+        node = types.SimpleNamespace(
+            odom_mode='wheel_imu_yaw',
+            scan_distance_gate_mode='motion_aware',
+            slam_params_file='/tmp/profile.yaml',
+            start_process=lambda name, command: (
+                started.append(name), commands.__setitem__(name, command)),
+        )
+        namespace = dict(
+            time=types.SimpleNamespace(sleep=lambda seconds: None),
+            shlex=shlex, LOCAL_NODES='/snapshot',
+            LASER_X=.01, LASER_Y=-.02, LASER_Z=.12, LASER_YAW=3.14,
+            BASE_FRAME='base_link', LASER_FRAME='laser',
+            WHEEL_SERIAL_PORT='/dev/wheel', WHEEL_VELOCITY_SCALE=-.0076,
+            WHEEL_MAXIMUM_GAP=.1, WHEEL_PUBLISH_RATE=20.,
+            SCAN_DESKEW_ENABLED=True,
+        )
+        session_method('start_stack', namespace)(node)
+        self.assertEqual(started[-1], 'scan_delay')
+        self.assertIn('scan_deskew_relay.py', commands['scan_delay'])
+        self.assertIn('--laser-x 0.01', commands['scan_delay'])
+        self.assertNotIn('scan_delay_node.py', commands['scan_delay'])
 
     def test_mapping_guard_detects_standalone_encoder_capture(self):
         text = (ROOT / 'local_nodes' / 'mapping_session.py').read_text()
@@ -565,6 +617,7 @@ class HallwayTrialTest(unittest.TestCase):
             self.assertEqual(manifest['rf2o_log_level'], 'warn')
             self.assertEqual(manifest['lidar_input_scans'],0)
             self.assertEqual(manifest['lidar_resampling'],'legacy')
+            self.assertFalse(manifest['deskew_scans'])
             self.assertEqual(manifest['matcher_profile'],'narrow')
             self.assertEqual(manifest['laser_transform'], {
                 'x_m': 0.0, 'y_m': 0.0, 'z_m': 0.1778,
@@ -580,6 +633,8 @@ class HallwayTrialTest(unittest.TestCase):
         for path in [ROOT / 'run_hallway_trial.py', ROOT / 'local_nodes/motion_freshness.py',
                      ROOT / 'local_nodes/mapping_session.py', ROOT / 'local_nodes/observe_imu_timing.py',
                      ROOT / 'local_nodes/replay_recorder.py',
+                     ROOT / 'local_nodes/scan_deskew_relay_core.py',
+                     ROOT / 'local_nodes/scan_deskew_relay.py',
                      ROOT / 'analysis/analyze_map_navigation.py']:
             source = path.read_text(encoding='utf8')
             if sys.version_info >= (3, 8):

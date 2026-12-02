@@ -72,6 +72,7 @@ WHEEL_SERIAL_PORT = (
 WHEEL_VELOCITY_SCALE = -0.007621337662870547
 WHEEL_MAXIMUM_GAP = 0.10
 WHEEL_PUBLISH_RATE = 20.0
+SCAN_DESKEW_ENABLED = False
 IMU_AIDED_ODOM_MODES = ("imu_yaw", "wheel_imu_yaw")
 
 
@@ -267,6 +268,12 @@ class MappingSession(Node):
             )
         else:
             odom_source_names = ()
+        if SCAN_DESKEW_ENABLED:
+            odom_source_names += (
+                "lidar_deskew.py",
+                "scan_deskew_relay_core.py",
+                "scan_deskew_relay.py",
+            )
         for source_name in odom_source_names:
             source_path = os.path.join(LOCAL_NODES, source_name)
             if os.path.isfile(source_path):
@@ -589,6 +596,7 @@ class MappingSession(Node):
         patterns = [
             "rplidar_python_bridge.py",
             "scan_delay_node.py",
+            "scan_deskew_relay.py",
             "phidget_imu_publisher.py",
             "imu_yaw_odometry.py",
             "waveshare_wheel_odometry.py",
@@ -1133,15 +1141,26 @@ class MappingSession(Node):
 
         # 7. Delay relay. Its first scan arrives after its own 300 ms delay,
         # when the transform chain is already live.
-        self.start_process(
-            "scan_delay",
-            (
-                "python3 "
-                "{}/scan_delay_node.py"
-            ).format(
-                LOCAL_NODES
+        if SCAN_DESKEW_ENABLED:
+            self.start_process(
+                "scan_delay",
+                (
+                    "python3 -u {}/scan_deskew_relay.py "
+                    "--delay 0.30 --laser-x {} --laser-y {} --laser-yaw {}"
+                ).format(
+                    LOCAL_NODES, LASER_X, LASER_Y, LASER_YAW
+                )
             )
-        )
+        else:
+            self.start_process(
+                "scan_delay",
+                (
+                    "python3 "
+                    "{}/scan_delay_node.py"
+                ).format(
+                    LOCAL_NODES
+                )
+            )
 
         print()
         print(
@@ -2638,6 +2657,18 @@ class MappingSession(Node):
 
                 "slam_scan_delay_seconds": (
                     0.30
+                ),
+
+                "scan_deskew": (
+                    {
+                        "enabled": True,
+                        "mode": "measured_boundary_zero_offset_se2",
+                        "clock_offset_s": 0.0,
+                        "reference_pose": "scan_end",
+                        "pose_source": "wheel_translation_plus_phidget_yaw",
+                    }
+                    if SCAN_DESKEW_ENABLED
+                    else {"enabled": False}
                 ),
 
                 "scan_distance_gate_mode": (

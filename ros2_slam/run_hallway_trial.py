@@ -494,6 +494,16 @@ def require_lidar_stamp(log, mode):
         raise RuntimeError('Lidar stamp marker missing/mismatched')
 
 
+def require_scan_deskew(log, enabled):
+    marker = (
+        'SCAN_DESKEW_RELAY_READY version=1 '
+        'mode=measured_boundary_zero_offset_se2 '
+        'pose_source=wheel_translation_plus_phidget_yaw delay_s=0.300')
+    present = marker in log.splitlines()
+    if bool(enabled) != present:
+        raise RuntimeError('Scan deskew marker missing/mismatched')
+
+
 def rf2o_deadband_command(command, mode):
     if mode is None:
         return command
@@ -581,6 +591,8 @@ def main():
                         help='Opt-in measured scan-end stamps; default preserves publish stamps')
     parser.add_argument('--lidar-input-scans', type=int, default=0,
                         help='Capture up to 1200 pre-binning scans in RAM; default disabled')
+    parser.add_argument('--deskew-scans', action='store_true',
+                        help='Opt-in measured-boundary SE(2) correction; requires wheel_imu_yaw')
     parser.add_argument('--matcher-profile', choices=('narrow', 'guarded', 'guarded_strict'),
                         default='narrow', help='Guarded profiles require the candidate SLAM overlay; '
                         'default preserves narrow')
@@ -614,6 +626,12 @@ def main():
     if (args.lidar_stamp_model == 'boundary_end'
             and args.lidar_reader != 'batched'):
         parser.error('--lidar-stamp-model boundary_end requires --lidar-reader batched')
+    if args.deskew_scans and args.odom != 'wheel_imu_yaw':
+        parser.error('--deskew-scans requires --odom wheel_imu_yaw')
+    if args.deskew_scans and args.lidar_stamp_model != 'boundary_end':
+        parser.error('--deskew-scans requires --lidar-stamp-model boundary_end')
+    if args.deskew_scans and args.lidar_resampling != 'cartesian':
+        parser.error('--deskew-scans requires --lidar-resampling cartesian')
     if not math.isfinite(args.turn_speed) or not 0.08 <= args.turn_speed <= 0.30:
         parser.error('--turn-speed must be finite and within 0.08..0.30')
     if (not math.isfinite(args.wheel_velocity_scale)
@@ -671,6 +689,7 @@ def main():
                 "lidar_reader": args.lidar_reader,
                 "lidar_resampling": args.lidar_resampling,
                 "lidar_stamp_model": args.lidar_stamp_model,
+                "deskew_scans": args.deskew_scans,
                 "lidar_input_scans": args.lidar_input_scans,
                 "record_replay": args.record_replay,
                 "replay_topics": list(topics) if args.record_replay else [],
@@ -725,6 +744,7 @@ def main():
         session.WHEEL_VELOCITY_SCALE = args.wheel_velocity_scale
         session.WHEEL_MAXIMUM_GAP = args.wheel_maximum_gap
         session.WHEEL_PUBLISH_RATE = args.wheel_publish_rate
+        session.SCAN_DESKEW_ENABLED = args.deskew_scans
         base = session.MappingSession
 
         class TrialSession(base):
@@ -765,9 +785,14 @@ def main():
                 require_lidar_stamp(Path(self.process_log_paths['lidar']).read_text(),
                                     args.lidar_stamp_model)
                 require_lidar_input(Path(self.process_log_paths['lidar']).read_text(),args.lidar_input_scans)
+                require_scan_deskew(
+                    Path(self.process_log_paths['scan_delay']).read_text(),
+                    args.deskew_scans)
                 print('Lidar acquisition policy: PASS; mode='+args.lidar_reader, flush=True)
                 print('Lidar resampling policy: PASS; mode='+args.lidar_resampling, flush=True)
                 print('Lidar stamp policy: PASS; mode='+args.lidar_stamp_model, flush=True)
+                print('Scan deskew policy: PASS; enabled={}'.format(
+                    args.deskew_scans), flush=True)
                 if args.rf2o_deadband is not None:
                     print('RF2O estimate policy: PASS; deadband='+args.rf2o_deadband, flush=True)
                 if args.record_replay:
