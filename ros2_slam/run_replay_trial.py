@@ -198,6 +198,9 @@ def parser():
     result.add_argument("name", type=validate_name)
     result.add_argument("--source-git-head", type=validate_commit, required=True)
     result.add_argument("--database", type=Path, required=True)
+    result.add_argument(
+        "--scan-source-topic", choices=("/scan", "/scan_slam"),
+        default="/scan_slam")
     result.add_argument("--overlay-root", type=Path, required=True)
     result.add_argument("--params-file", type=Path, default=DEFAULT_PARAMS)
     result.add_argument("--output-root", type=Path, default=Path("/dev/shm"))
@@ -239,6 +242,9 @@ def main(args=None):
     ))
     if selected_scan_policies > 1:
         parser().error("scan replay policies are mutually exclusive")
+    if parsed.scan_source_topic == "/scan" and selected_scan_policies:
+        parser().error(
+            "raw /scan source cannot be combined with replay scan policies")
 
     database = parsed.database.resolve()
     params = parsed.params_file.resolve()
@@ -279,6 +285,7 @@ def main(args=None):
         "start_unix": time.time(),
         "database": str(database),
         "database_sha256": sha256(database),
+        "scan_source_topic": parsed.scan_source_topic,
         "params_file": str(params),
         "params_sha256": sha256(params),
         "slam_toolbox_prefix": str(expected_prefix),
@@ -330,6 +337,7 @@ def main(args=None):
         player_command = [
                 "python3", str(ROOT / "local_nodes" / "replay_player.py"),
                 "--database", str(database),
+                "--scan-source-topic", parsed.scan_source_topic,
                 "--rate", str(parsed.rate),
                 "--start-delay", "3",
                 "--linger", "2",

@@ -2,10 +2,11 @@
 """Replay captured SLAM inputs without reopening JetBot hardware.
 
 This player is intentionally narrower than a rosbag replacement.  Its
-``slam_inputs`` mode publishes the already-recorded ``/scan_slam`` and
-``/odom_rf2o`` streams plus only the ``odom -> base_link`` transform.  It never
-replays the original SLAM-owned ``map -> odom`` transform into a candidate SLAM
-process.
+``slam_inputs`` mode publishes a selected recorded scan stream as
+``/scan_slam``, plus ``/odom_rf2o`` and only the ``odom -> base_link``
+transform.  Selecting raw ``/scan`` enables a same-capture baseline against a
+live corrected ``/scan_slam`` stream.  It never replays the original
+SLAM-owned ``map -> odom`` transform into a candidate SLAM process.
 """
 import argparse
 import bisect
@@ -498,6 +499,14 @@ def validate_database(database, required_topics=SLAM_INPUT_TOPICS):
         connection.close()
 
 
+def replay_output_topic(recorded_topic, scan_source_topic):
+    if scan_source_topic not in ("/scan", "/scan_slam"):
+        raise ValueError("Unknown replay scan source: " + scan_source_topic)
+    if recorded_topic == scan_source_topic:
+        return "/scan_slam"
+    return recorded_topic
+
+
 class ReplayPlayer(Node):
     def __init__(self):
         Node.__init__(self, "jetbot_replay_player")
@@ -533,8 +542,11 @@ def replay(database, node, rate=1.0, start_delay=2.0, linger=1.0,
            stationary_median_scans=False,
            correct_lidar_publish_delay=False,
            laser_x=0.0, laser_y=0.0,
-           laser_yaw=math.pi):
-    metadata = validate_database(database)
+           laser_yaw=math.pi, scan_source_topic="/scan_slam"):
+    if scan_source_topic not in ("/scan", "/scan_slam"):
+        raise ValueError("Unknown replay scan source: " + scan_source_topic)
+    metadata = validate_database(
+        database, required_topics=(scan_source_topic, "/odom_rf2o", "/tf"))
     connection = open_read_only(database)
     counts = {topic: 0 for topic in SLAM_INPUT_TOPICS}
     filtered_tf = 0
@@ -564,8 +576,9 @@ def replay(database, node, rate=1.0, start_delay=2.0, linger=1.0,
                 connection)
         print(
             "REPLAY_PLAYER_READY version={} mode=slam_inputs rate={} rows={} "
-            "duration_s={:.3f}".format(
-                VERSION, rate, metadata["rows"], metadata["duration_s"]),
+            "duration_s={:.3f} scan_source={}".format(
+                VERSION, rate, metadata["rows"], metadata["duration_s"],
+                scan_source_topic),
             flush=True)
         time.sleep(start_delay)
         # Anchor the first captured event in the near future.  Sleeping before
@@ -577,8 +590,10 @@ def replay(database, node, rate=1.0, start_delay=2.0, linger=1.0,
         print("REPLAY_PLAYER_START", flush=True)
         cursor = connection.execute(
             "SELECT sequence, receipt_mono, topic, payload FROM messages "
-            "WHERE topic IN ('/scan_slam','/odom_rf2o','/tf') ORDER BY sequence")
-        for sequence, receipt_mono, topic, encoded in cursor:
+            "WHERE topic IN (?,?,?) ORDER BY sequence",
+            (scan_source_topic, "/odom_rf2o", "/tf"))
+        for sequence, receipt_mono, recorded_topic, encoded in cursor:
+            topic = replay_output_topic(recorded_topic, scan_source_topic)
             relative_s = float(receipt_mono) - metadata["first_receipt_mono"]
             target = start_mono + relative_s / rate
             remaining = target - time.monotonic()
@@ -626,6 +641,7 @@ def replay(database, node, rate=1.0, start_delay=2.0, linger=1.0,
         "version": VERSION,
         "mode": "slam_inputs",
         "rate": float(rate),
+        "scan_source_topic": scan_source_topic,
         "published_counts": counts,
         "filtered_tf_messages": filtered_tf,
         "maximum_lateness_s": timing_summary["maximum_lateness_s"],
@@ -653,6 +669,9 @@ def replay(database, node, rate=1.0, start_delay=2.0, linger=1.0,
 def main(args=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--database", type=Path, required=True)
+    parser.add_argument(
+        "--scan-source-topic", choices=("/scan", "/scan_slam"),
+        default="/scan_slam")
     parser.add_argument("--rate", type=float, default=1.0)
     parser.add_argument("--start-delay", type=float, default=2.0)
     parser.add_argument("--linger", type=float, default=1.0)
@@ -688,8 +707,12 @@ def main(args=None):
     ))
     if selected_scan_policies > 1:
         parser.error("scan replay policies are mutually exclusive")
+    if parsed.scan_source_topic == "/scan" and selected_scan_policies:
+        parser.error("raw /scan source cannot be combined with replay scan policies")
 
-    metadata = validate_database(parsed.database)
+    metadata = validate_database(
+        parsed.database,
+        required_topics=(parsed.scan_source_topic, "/odom_rf2o", "/tf"))
     if metadata["duration_s"] / parsed.rate > 3600:
         parser.error("replay would exceed one hour")
     rclpy.init()
@@ -704,7 +727,7 @@ def main(args=None):
             parsed.deskew_scans, parsed.stationary_median_scans,
             parsed.correct_lidar_publish_delay,
             parsed.laser_x, parsed.laser_y,
-            parsed.laser_yaw)
+            parsed.laser_yaw, parsed.scan_source_topic)
     except KeyboardInterrupt:
         return 130
     finally:

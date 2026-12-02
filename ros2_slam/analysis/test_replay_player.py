@@ -139,6 +139,28 @@ class ReplayPlayerTest(unittest.TestCase):
             with self.assertRaises(self.player.ReplayFormatError):
                 self.player.validate_database(database)
 
+    def test_raw_scan_can_be_selected_and_is_published_as_scan_slam(self):
+        with tempfile.TemporaryDirectory() as directory:
+            database = Path(directory) / "capture.sqlite3"
+            create_database(database)
+            connection = sqlite3.connect(str(database))
+            connection.execute(
+                "INSERT INTO messages(receipt_unix, receipt_mono, topic, payload) "
+                "VALUES (?, ?, ?, ?)",
+                (104.0, 14.0, "/scan", "{}"))
+            connection.commit(); connection.close()
+            metadata = self.player.validate_database(
+                database, required_topics=("/scan", "/odom_rf2o", "/tf"))
+            self.assertEqual(metadata["topic_counts"]["/scan"], 1)
+        self.assertEqual(
+            self.player.replay_output_topic("/scan", "/scan"),
+            "/scan_slam")
+        self.assertEqual(
+            self.player.replay_output_topic("/odom_rf2o", "/scan"),
+            "/odom_rf2o")
+        with self.assertRaises(ValueError):
+            self.player.replay_output_topic("/scan", "/invalid")
+
     def test_stamp_mapper_shifts_and_scales_relative_time(self):
         mapper = self.player.StampMapper(100., 200., 2.)
         sec, nanosec = mapper.map({"sec": 102, "nanosec": 500000000})
@@ -289,6 +311,9 @@ class ReplayPlayerTest(unittest.TestCase):
         source = (ROOT / "local_nodes" / "replay_player.py").read_text(
             encoding="utf-8")
         self.assertIn('parser.add_argument("--deskew-scans"', source)
+        self.assertIn('"--scan-source-topic"', source)
+        self.assertIn('"scan_source_topic": scan_source_topic', source)
+        self.assertIn('replay_output_topic(recorded_topic, scan_source_topic)', source)
         self.assertIn(
             'parser.add_argument("--stationary-median-scans"', source)
         self.assertIn('"--correct-lidar-publish-delay"', source)

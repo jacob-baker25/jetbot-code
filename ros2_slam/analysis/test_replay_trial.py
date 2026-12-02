@@ -91,6 +91,13 @@ class ReplayTrialTest(unittest.TestCase):
         self.assertAlmostEqual(parser.parse_args(common + [
             "--schedule-lead", "1.25"
         ]).schedule_lead, 1.25)
+        self.assertEqual(
+            parser.parse_args(common).scan_source_topic, "/scan_slam")
+        self.assertEqual(
+            parser.parse_args(common + [
+                "--scan-source-topic", "/scan"
+            ]).scan_source_topic,
+            "/scan")
 
 
 if __name__ == "__main__":
