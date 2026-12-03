@@ -648,3 +648,54 @@ Preserve every baseline and use exact source/input hashes.  Reject a candidate
 that improves closure while reducing navigable connectivity.  Stop a branch
 after one controlled correction and one held-out confirmation fail; do not
 continue threshold tuning without new evidence.
+
+## Live deskew L-route result and return-source attribution (2026-12-03)
+
+The controlled same-capture A/B is valid.  Both 0.5x replays completed with
+zero late messages.  Wheel-plus-Phidget odometry closed within 0.039 m and
+1.1 degrees, consistent with the operator's approximately 0.05 m physical
+final offset; raw RF2O translation ended about 0.18 m away.  This confirms the
+independent wheel/IMU pose source is useful and should remain the baseline.
+
+Live deskew corrected 3,353 scans with one startup scan lacking pose coverage,
+zero recorder drops, and zero writer errors.  Relative to raw `/scan`, the
+deskewed map reduced occupied cells from 2,013 to 1,883 and occupied components
+of at most two cells from 267 to 201.  Direct return-pass overlap improved by
+about 1--2 percentage points.  Karto nevertheless accepted the same 14 of 29
+sequential matches in both replays, and the principal mapped structures remain.
+Deskew is therefore retained as an opt-in cleanup, not promoted as the primary
+map-quality solution.
+
+An endpoint-source audit projected every deskewed return with the recorded
+wheel/IMU pose and retained its angle, range, quality, route segment, and motion
+state.  It found no persistent return below 0.5 m and no persistent
+constant-range angular bin with at least 75 percent observation and at most
+0.10 m IQR.  The estimated antenna sectors are not contaminating the map, so
+an angular mask remains rejected.  Quality gating is also rejected: thresholds
+from 5 through 15 provide no consistent one-cell overlap gain, and keeping only
+quality 15 makes repeatability worse.
+
+Range is the one strong attribution.  Returns beyond 4 m are only 1.76 percent
+of route endpoints but create 16.1 percent of endpoint cells.  Weak-cell rate
+falls from 21.5 percent without a limit to 13.0 percent at 4 m; return-pass
+agreement within 0.10 m rises from 96.2 to 98.6 percent.  The long returns form
+the isolated outer rays seen in the saved map, while removing them does not
+erase all repeatable short-range lab geometry.  The earlier 6 m replay was too
+weak a test and visually confirms that most long-range artifacts survive at
+that limit.
+
+The cutoff curve has a bounded elbow.  A 3.5 m limit retains 96.25 percent of
+endpoints, 77.2 percent of endpoint cells, and has a 10.9 percent weak-cell
+rate.  A 4.0 m limit retains 98.24 percent of endpoints, 83.9 percent of cells,
+and has a 13.0 percent weak-cell rate.  A 3.0 m limit removes 10.8 percent of
+all endpoints and is rejected before replay.  Limits above 4 m progressively
+restore weak distant cells.  This authorizes exactly two immutable replays,
+3.5 m and 4.0 m, against the existing deskewed baseline.  No angular, quality,
+matcher, odometry, or deskew setting may change.
+
+Accept a range candidate only if it preserves closure and matcher safety while
+materially reducing occupied fragmentation, removing outer false rays, and
+improving the documented 0.16 m-clearance route metric.  If neither candidate
+passes, stop range tuning.  The remaining dense short-range structure is
+repeatable across both passes and must be treated as real scene geometry until
+a controlled empty-corridor capture proves otherwise.

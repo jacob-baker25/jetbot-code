@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "date": "2026-12-03",
+  "source_commit": "15d41db03fff483032f171a04742d6deb5c1e776",
+  "capture": "wheel_imu_deskew_lroute_15d41db_02",
+  "capture_replay_sha256": "78ddb3788b9839ceda125674953e77f4139ea4f5044e05c38b2ca86011c53f06",
+  "raw_replay_map_sha256": "02ac791ea1f9ee9dcc2b5397924b58dcabc929abc9ac8dd482fb725fd06b4939",
+  "deskewed_replay_map_sha256": "264eed8df24f019da8fdfb26487074d238da56b9b0234389634685410a4855f0",
+  "capture_health": {
+    "recorded_rows": 48431,
+    "duration_s": 248.112,
+    "recorder_drops": 0,
+    "writer_errors": 0,
+    "deskewed_scans": 3353,
+    "startup_scans_without_pose_coverage": 1
+  },
+  "physical_and_pose_closure": {
+    "operator_reported_final_lateral_offset_m_approximately": 0.05,
+    "wheel_imu_position_delta_m": 0.039,
+    "wheel_imu_heading_delta_deg": -1.1,
+    "slam_position_delta_m": 0.053,
+    "slam_heading_delta_deg": 0.1,
+    "raw_rf2o_position_delta_m_approximately": 0.18
+  },
+  "raw_vs_live_deskew": {
+    "raw_occupied_cells": 2013,
+    "deskewed_occupied_cells": 1883,
+    "raw_small_components_at_most_2_cells": 267,
+    "deskewed_small_components_at_most_2_cells": 201,
+    "raw_sequential_matches": {"accepted": 14, "rejected": 15},
+    "deskewed_sequential_matches": {"accepted": 14, "rejected": 15},
+    "interpretation": "Deskew reduces speckle and modestly improves repeat-pass endpoint consistency, but does not improve matcher acceptance or remove the principal mapped structures."
+  },
+  "return_source_attribution": {
+    "strict_persistent_robot_fixed_returns_below_0_5_m": 0,
+    "persistent_constant_range_bins_iqr_at_most_0_10_m": 0,
+    "quality_filter_interpretation": "Quality thresholds provide no consistent overlap benefit; keeping only quality 15 is worse.",
+    "range_over_4_m_endpoint_fraction": 0.017603,
+    "range_over_4_m_cell_fraction": 0.16053,
+    "all_returns_weak_cell_fraction": 0.21455,
+    "range_at_most_4_m_weak_cell_fraction": 0.12953,
+    "all_return_pass_overlap_within_0_10_m": {
+      "outbound": 0.98870,
+      "return": 0.96208
+    },
+    "range_at_most_4_m_pass_overlap_within_0_10_m": {
+      "outbound": 0.99388,
+      "return": 0.98576
+    }
+  },
+  "bounded_range_candidates": [
+    {
+      "maximum_range_m": 3.5,
+      "endpoint_retention": 0.9625,
+      "cell_retention": 0.7719,
+      "weak_cell_fraction": 0.1085,
+      "return_overlap_within_0_05_m": 0.9726
+    },
+    {
+      "maximum_range_m": 4.0,
+      "endpoint_retention": 0.9824,
+      "cell_retention": 0.8395,
+      "weak_cell_fraction": 0.1295,
+      "return_overlap_within_0_05_m": 0.9660
+    }
+  ],
+  "decision": {
+    "deskew": "Retain as opt-in because it is technically valid and modestly beneficial, but do not treat it as the main map-quality solution.",
+    "angular_mask": "Rejected: no measured robot-fixed contaminated sector.",
+    "quality_filter": "Rejected: insufficient and inconsistent benefit.",
+    "next_test": "Replay the immutable deskewed scan stream once at 4.0 m and once at 3.5 m using otherwise identical guarded-strict parameters. Stop if neither materially improves map connectivity and occupied-path clearance."
+  }
+}

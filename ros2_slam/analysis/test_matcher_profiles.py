@@ -78,6 +78,22 @@ class ProfilesTest(unittest.TestCase):
         self.assertEqual(float(strict["max_laser_range"]), 12.0)
         self.assertEqual(float(range6["max_laser_range"]), 6.0)
 
+    def test_evidence_selected_range_candidates_change_only_range(self):
+        config_root = ROOT / "slam_toolbox/config"
+        strict = scalar_yaml(
+            config_root / "mapper_params_online_sync_guarded_strict.yaml")
+        for filename, expected in (
+                ("mapper_params_online_sync_guarded_strict_range35.yaml", 3.5),
+                ("mapper_params_online_sync_guarded_strict_range4.yaml", 4.0)):
+            candidate = scalar_yaml(config_root / filename)
+            self.assertEqual(set(strict), set(candidate), filename)
+            differences = {
+                key for key in strict if strict[key] != candidate[key]}
+            self.assertEqual(
+                differences, {"max_laser_range"}, filename)
+            self.assertEqual(
+                float(candidate["max_laser_range"]), expected, filename)
+
     def test_profiles_match_effective_defaults_and_only_width_differs(self):
         profiles = {}
         for name, filename in PROFILE_FILES.items():
