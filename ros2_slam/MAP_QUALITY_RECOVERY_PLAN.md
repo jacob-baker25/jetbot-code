@@ -699,3 +699,38 @@ improving the documented 0.16 m-clearance route metric.  If neither candidate
 passes, stop range tuning.  The remaining dense short-range structure is
 repeatable across both passes and must be treated as real scene geometry until
 a controlled empty-corridor capture proves otherwise.
+
+## Range replay result and translation-guard diagnostic (2026-12-03)
+
+Both authorized range replays passed with the same 3,348 deskewed scans and
+zero late messages.  The 4.0 m cap reduced the saved map from 14.35 by 16.50 m
+to 9.00 by 8.85 m and removed the isolated outer rays.  It preserved matcher
+behavior exactly: 14 of 29 sequential matches were accepted, the final Karto
+state was unchanged, and 97.5 percent of its occupied cells had a baseline
+occupied cell within 0.05 m.  Its inflated route-blocked fraction was 23.62
+percent versus 23.66 percent for the 12 m baseline.  It is retained as bounded
+indoor-map hygiene, but it did not repair the duplicated short-range geometry.
+
+The 3.5 m cap is rejected.  It moved the final Karto state by about 0.018 m and
+0.4 degrees, reduced median trajectory clearance from 0.522 m to 0.403 m, and
+increased the inflated route-blocked fraction to 27.64 percent.  Range tuning
+is now stopped.
+
+Every one of the 15 rejected sequential matches in all three maps was rejected
+by the 0.05 m translation guard; no range candidate changed the accepted and
+rejected sequence.  This new wheel/IMU capture has independently credible
+closure, so one controlled guard diagnostic is authorized on the immutable
+recording.  It holds deskew, the 4.0 m range cap, scan source, odometry, keyframe
+gates, response threshold, rotation limit, and replay schedule fixed.  Compare:
+
+- 0.05 m: existing strict 4 m baseline;
+- 0.12 m: the previously qualified guarded translation limit; and
+- 0.20 m: diagnostic only, never a live-deployment profile without review.
+
+The diagnostic is not a search for the best-looking map.  Report every newly
+accepted correction and reject a candidate if it admits a low-response or
+large-rotation match, moves the physically supported final pose, weakens
+outbound/return consistency, or worsens 0.16 m-clearance connectivity.  A
+candidate may advance only if the duplicated near-route structures materially
+weaken while all those gates hold.  Otherwise retain 0.05 m, conclude that
+the proposed large corrections are not a safe repair, and stop matcher tuning.

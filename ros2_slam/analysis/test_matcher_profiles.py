@@ -94,6 +94,29 @@ class ProfilesTest(unittest.TestCase):
             self.assertEqual(
                 float(candidate["max_laser_range"]), expected, filename)
 
+    def test_range4_translation_diagnostics_change_only_guard(self):
+        config_root = ROOT / "slam_toolbox/config"
+        range4 = scalar_yaml(
+            config_root /
+            "mapper_params_online_sync_guarded_strict_range4.yaml")
+        for filename, expected in (
+                ("mapper_params_online_sync_guarded_strict_range4_translation012.yaml",
+                 0.12),
+                ("mapper_params_online_sync_guarded_strict_range4_translation020_diagnostic.yaml",
+                 0.20)):
+            candidate = scalar_yaml(config_root / filename)
+            self.assertEqual(set(range4), set(candidate), filename)
+            differences = {
+                key for key in range4 if range4[key] != candidate[key]}
+            self.assertEqual(
+                differences, {"sequential_match_maximum_translation"},
+                filename)
+            self.assertEqual(
+                float(candidate["max_laser_range"]), 4.0, filename)
+            self.assertEqual(
+                float(candidate["sequential_match_maximum_translation"]),
+                expected, filename)
+
     def test_profiles_match_effective_defaults_and_only_width_differs(self):
         profiles = {}
         for name, filename in PROFILE_FILES.items():
