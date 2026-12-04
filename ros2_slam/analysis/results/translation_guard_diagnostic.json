@@ -1,0 +1,143 @@
+{
+  "version": 1,
+  "date": "2026-12-04",
+  "source_commit": "9426f6d3e3100819df00ea20bf3b86c6cb2f809d",
+  "capture": "wheel_imu_deskew_lroute_15d41db_02",
+  "database_sha256": "e6c19a26e27f16f97a5f0c6851ca7dd313dc0d78e50c759134c258f41639743f",
+  "fixed_conditions": {
+    "scan_source_topic": "/scan_slam",
+    "maximum_laser_range_m": 4.0,
+    "replay_rate": 0.5,
+    "schedule_lead_s": 8.0,
+    "published_scan_count": 3348,
+    "late_messages": 0,
+    "required_center_clearance_m": 0.16
+  },
+  "excluded_attempts": [
+    {
+      "trial": "replay_lroute_range4_translation012_9426f6d_01",
+      "reason": "Replay scheduling failure: 262 messages were late and maximum lateness was 6.189 seconds. The map was not used."
+    }
+  ],
+  "candidates": [
+    {
+      "maximum_translation_correction_m": 0.05,
+      "role": "strict baseline",
+      "sequential_matches": {
+        "accepted": 14,
+        "rejected": 15,
+        "minimum_accepted_response": 0.540035,
+        "mean_accepted_response": 0.7839635714285714,
+        "maximum_accepted_translation_m": 0.0223607,
+        "maximum_accepted_rotation_deg": 1.199773623003944
+      },
+      "final_karto_pose": {
+        "x_m": -0.0519158,
+        "y_m": 0.0133599,
+        "yaw_rad": -2.99907,
+        "position_radius_m": 0.0536072496743677
+      },
+      "map": {
+        "width_cells": 180,
+        "height_cells": 177,
+        "occupied_cells": 1854,
+        "occupied_components_8_connected": 267,
+        "isolated_occupied_cells_8_connected": 157,
+        "occupied_cells_in_components_at_most_2": 241,
+        "median_trajectory_clearance_m": 0.4609772297337403,
+        "comparison_route_blocked_fraction": 0.23622047244094488,
+        "production_route_blocked_fraction": 0.26666666666666666
+      },
+      "decision": "retain"
+    },
+    {
+      "maximum_translation_correction_m": 0.12,
+      "role": "bounded candidate",
+      "archive_sha256": "1f9a828d7902ed58b961385f9d9f4c1a39222818eb7e109323fa9993c6536581",
+      "maximum_replay_lateness_s": 0.025091931966017,
+      "sequential_matches": {
+        "accepted": 17,
+        "rejected": 12,
+        "minimum_accepted_response": 0.417978,
+        "mean_accepted_response": 0.723664,
+        "maximum_accepted_translation_m": 0.08544,
+        "maximum_accepted_rotation_deg": 1.199773623003944,
+        "newly_accepted_match_indices": [2, 3, 22],
+        "newly_accepted_corrections": [
+          {"match": 2, "response": 0.490513, "translation_m": 0.0824621, "rotation_deg": 0.7998490820026292},
+          {"match": 3, "response": 0.422888, "translation_m": 0.0141421, "rotation_deg": 0.1999622705006573},
+          {"match": 22, "response": 0.417978, "translation_m": 0.08544, "rotation_deg": 0.7998490820026292}
+        ]
+      },
+      "final_karto_pose": {
+        "x_m": 0.0401082,
+        "y_m": -0.0969007,
+        "yaw_rad": -2.96766,
+        "position_radius_m": 0.10487332057167829,
+        "position_change_from_strict_m": 0.14361690878291455,
+        "heading_change_from_strict_deg": 1.7996604345059248
+      },
+      "map": {
+        "width_cells": 180,
+        "height_cells": 177,
+        "occupied_cells": 1899,
+        "occupied_components_8_connected": 251,
+        "isolated_occupied_cells_8_connected": 145,
+        "occupied_cells_in_components_at_most_2": 231,
+        "median_trajectory_clearance_m": 0.45276926365365855,
+        "comparison_route_blocked_fraction": 0.2283464566929134,
+        "production_route_blocked_fraction": 0.25333333333333335,
+        "strict_occupied_coverage_within_0_05_m": 0.7044228694714132,
+        "candidate_occupied_coverage_within_0_05_m": 0.6845708267509215
+      },
+      "decision": "reject",
+      "reason": "The small fragmentation and blocked-route changes are not material, median clearance decreases, duplicated near-route geometry remains, and the final position moves 0.144 m from the strict result despite physically supported route closure."
+    },
+    {
+      "maximum_translation_correction_m": 0.20,
+      "role": "diagnostic only",
+      "archive_sha256": "5ada1e93ec50e75f4c2e65f3e6081e83ea308082b34d859e5e1cb725da4e33a6",
+      "maximum_replay_lateness_s": 0.0282448,
+      "sequential_matches": {
+        "accepted": 28,
+        "rejected": 1,
+        "minimum_accepted_response": 0.304973,
+        "mean_accepted_response": 0.6215285714285714,
+        "maximum_accepted_translation_m": 0.2,
+        "maximum_accepted_rotation_deg": 1.199773623003944,
+        "newly_accepted_match_count": 14
+      },
+      "final_karto_pose": {
+        "x_m": 0.308981,
+        "y_m": -0.662323,
+        "yaw_rad": -2.9537,
+        "position_radius_m": 0.7308495157623079,
+        "position_change_from_strict_m": 0.7660247264955943,
+        "heading_change_from_strict_deg": 2.5995095165085527
+      },
+      "map": {
+        "width_cells": 175,
+        "height_cells": 179,
+        "occupied_cells": 1695,
+        "occupied_components_8_connected": 287,
+        "isolated_occupied_cells_8_connected": 163,
+        "occupied_cells_in_components_at_most_2": 269,
+        "median_trajectory_clearance_m": 0.30000000447034836,
+        "comparison_route_blocked_fraction": 0.344,
+        "production_route_blocked_fraction": 0.36423841059602646,
+        "strict_occupied_coverage_within_0_05_m": 0.3883495145631068,
+        "candidate_occupied_coverage_within_0_05_m": 0.3710914454277286
+      },
+      "decision": "reject",
+      "reason": "The diagnostic admits low-response corrections up to 0.20 m, shifts the final position by 0.766 m, increases occupied fragmentation, and raises the production blocked-route fraction from 26.7 to 36.4 percent."
+    }
+  ],
+  "decision": {
+    "selected_translation_guard_m": 0.05,
+    "translation_guard_tuning_stopped": true,
+    "range_limit_m": 4.0,
+    "range_limit_role": "bounded indoor hygiene rather than the primary map-quality repair",
+    "conclusion": "The proposed large sequential corrections are not a safe repair. The 0.12 m candidate provides only marginal geometric changes while weakening physically supported closure, and 0.20 m demonstrates rapid map deformation.",
+    "next_evidence_gate": "Use a controlled, measured corridor or wall scene to determine whether the remaining repeatable short-range structures are real scene geometry. Do not tune another matcher threshold on this route."
+  }
+}

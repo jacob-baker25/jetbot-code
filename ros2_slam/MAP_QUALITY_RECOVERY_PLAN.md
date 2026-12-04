@@ -734,3 +734,37 @@ outbound/return consistency, or worsens 0.16 m-clearance connectivity.  A
 candidate may advance only if the duplicated near-route structures materially
 weaken while all those gates hold.  Otherwise retain 0.05 m, conclude that
 the proposed large corrections are not a safe repair, and stop matcher tuning.
+
+## Translation-guard diagnostic result (2026-12-04)
+
+The controlled diagnostic rejects both larger guards.  The valid 0.12 m and
+0.20 m replays used the same immutable database, 3,348 deskewed scans, 4.0 m
+range limit, 0.5x rate, and eight-second scheduling lead.  Both had zero late
+messages.  An earlier 0.12 m attempt with a 6.189 s startup scheduling burst
+is explicitly excluded.
+
+The 0.12 m candidate accepted 17 of 29 matches instead of 14.  Its three newly
+accepted decisions included corrections of 0.082 and 0.085 m with responses
+of 0.491 and 0.418.  Occupied components fell from 267 to 251 and the
+production inflated-route blocked fraction fell from 26.67 to 25.33 percent,
+but median route clearance also fell from 0.461 to 0.453 m.  The duplicated
+near-route structures remain, only 68--70 percent of occupied cells agree
+within 0.05 m, and the final Karto position moved 0.144 m relative to strict.
+Its final distance from the route origin increased from 0.054 to 0.105 m even
+though the physical return was approximately 0.05 m.  This fails the
+predeclared pose and material-improvement gates.
+
+The 0.20 m diagnostic is decisively worse.  It accepted 28 of 29 matches,
+including responses as low as 0.305 and corrections up to 0.20 m.  The final
+position moved 0.766 m from strict; occupied components increased to 287;
+median route clearance fell to 0.300 m; and the production blocked-route
+fraction rose to 36.42 percent.  This demonstrates that the rejected large
+corrections are not latent correct loop closures: admitting them rapidly
+deforms the map.
+
+Retain the 0.05 m strict translation guard and the 4.0 m indoor range cap.
+Stop matcher-threshold tuning on this capture.  The remaining short-range
+structure is repeatable and cannot be safely erased by allowing larger pose
+corrections.  The next evidence gate is a measured, controlled corridor or
+wall scene that can distinguish real nearby structure from mapper duplication;
+no additional threshold sweep is authorized without that new evidence.
