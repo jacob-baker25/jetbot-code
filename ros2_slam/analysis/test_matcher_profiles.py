@@ -117,6 +117,24 @@ class ProfilesTest(unittest.TestCase):
                 float(candidate["sequential_match_maximum_translation"]),
                 expected, filename)
 
+    def test_range4_distance025_changes_only_keyframe_distance(self):
+        config_root = ROOT / "slam_toolbox/config"
+        range4 = scalar_yaml(
+            config_root /
+            "mapper_params_online_sync_guarded_strict_range4.yaml")
+        candidate = scalar_yaml(
+            config_root /
+            "mapper_params_online_sync_guarded_strict_range4_distance025.yaml")
+        self.assertEqual(set(range4), set(candidate))
+        differences = {
+            key for key in range4 if range4[key] != candidate[key]}
+        self.assertEqual(differences, {"minimum_travel_distance"})
+        self.assertEqual(float(candidate["minimum_travel_distance"]), 0.25)
+        self.assertEqual(float(candidate["minimum_travel_heading"]), 0.5)
+        self.assertEqual(float(candidate["max_laser_range"]), 4.0)
+        self.assertEqual(
+            float(candidate["sequential_match_maximum_translation"]), 0.05)
+
     def test_profiles_match_effective_defaults_and_only_width_differs(self):
         profiles = {}
         for name, filename in PROFILE_FILES.items():

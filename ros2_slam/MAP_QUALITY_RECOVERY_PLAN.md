@@ -768,3 +768,32 @@ structure is repeatable and cannot be safely erased by allowing larger pose
 corrections.  The next evidence gate is a measured, controlled corridor or
 wall scene that can distinguish real nearby structure from mapper duplication;
 no additional threshold sweep is authorized without that new evidence.
+
+## Current-capture keyframe support audit (2026-12-05)
+
+Before requiring a new route, a Karto-free audit reproduced the mapper's scan
+insertion gate on the immutable wheel/IMU plus live-deskew capture at the
+selected 4.0 m range.  Dense outbound and return endpoint cells agree within
+one 0.05 m cell by 97.68 and 96.46 percent, but the 0.50 m / 0.50 rad gate
+selects only 30 scans and its keyframe cells agree by 46.58 and 50.32 percent.
+The best bounded rigid return-pass alignment raises their symmetric agreement
+only to 54.05 percent.  This isolates a keyframe sampling defect after the
+sensor and pose streams rather than a lack of repeatable LiDAR geometry.
+
+Changing only heading spacing to 0.25 rad selects 45 scans but leaves keyframe
+agreement at 47.35 and 49.71 percent.  Changing only distance spacing to
+0.25 m also selects 45 scans and raises agreement to 82.70 and 80.26 percent;
+its bounded symmetric agreement is 85.44 percent.  Changing both thresholds
+selects 60 scans but is slightly worse at 76.61 and 74.30 percent.  Therefore
+exactly one replay is authorized with 0.25 m distance, unchanged 0.50 rad
+heading, strict 0.05 m sequential correction guard, and the retained 4.0 m
+range cap.  This is evidence selection, not a sweep over saved maps.
+
+The candidate must have zero late messages and retain all strict matcher
+limits.  It advances only if the production 0.16 m-clearance blocked-route
+fraction improves by at least 20 percent relative to strict (26.67 percent to
+at most 21.33 percent), median trajectory clearance does not fall below the
+strict 0.461 m result, occupied fragmentation does not worsen, and the final
+Karto position remains within 0.10 m of the route origin.  Otherwise reject
+the candidate, retain the 0.50 m gate, and require a measured controlled scene
+before any further map-setting experiment.
