@@ -861,3 +861,38 @@ clearance-connected area covers the full route.  If stationary medians fail
 that measured wall, stop this branch and inspect pose/extrinsic calibration;
 if they pass, run one controlled L route with the same 0.25 m stops before any
 held-out hallway or navigation test.
+
+## Measured-wall capture preparation (2026-12-05)
+
+The lab capture is now packaged as a pinned runner rather than an informal
+teleoperation instruction.  `run_stop_scan_wall_trial.sh` fixes wheel/IMU
+odometry, boundary-end LiDAR timestamps, live deskew, the guarded-strict
+mapper, a 0.15 drive command, replay recording and the known laser transform.
+It refuses conflicting processes, stale tracked source changes, insufficient
+RAM/disk and reused output names.  Python bytecode changes are ignored by the
+source-cleanliness check because this repository still tracks legacy Python
+3.6 bytecode; all source changes remain fatal.
+
+The runner's `wall_stop_scan` protocol performs an independent post-run gate
+over `results.json` and `trajectory.csv`.  It verifies 13 planned poses,
+0.25 m spacing with bounded tolerance, three-second stationary dwells,
+straightness, heading consistency, 1.5 m reach and return closure.  A protocol
+failure returns 10 but deliberately preserves both evidence archives.  A
+cold-boot preparation script runs the relevant Python 3.6 tests without
+rewriting bytecode, builds or verifies the strict RAM overlay, verifies all
+three USB devices and prints the sole authorized run command.  The physical
+layout, operator sequence, stop rules and evidence notes are fixed in
+`STOP_SCAN_WALL_LAB_RUNBOOK.md`.
+
+The wrapper also requires the operator to enter the wall side and measured
+wall-to-LiDAR-center offsets at both ends before sensors start.  It rejects a
+course whose offsets differ by more than 0.05 m and records accepted values in
+the immutable trial manifest, eliminating a separate transcription step for
+the later wall-fit gate.
+
+The post-capture replay pair is also frozen before data collection.  One dense
+deskewed baseline uses the strict 4.0 m profile; one candidate applies
+stationary temporal medians and the 0.25 m insertion distance.  Both consume
+the same recorded `/scan_slam`, odometry and TF streams at 0.5x with an
+eight-second scheduling lead.  The wrapper refuses reused output names and
+conflicting replay processes and requires both replay timing gates to pass.

@@ -35,6 +35,23 @@ def session_method(name, namespace):
 
 
 class HallwayTrialTest(unittest.TestCase):
+    def test_wall_measurements_are_complete_bounded_and_parallel(self):
+        self.assertEqual(
+            runner.validate_wall_measurements(
+                'wall_stop_scan', 'left', .75, .78),
+            {'side': 'left', 'distance_start_m': .75,
+             'distance_end_m': .78})
+        self.assertIsNone(runner.validate_wall_measurements(
+            'generic', None, None, None))
+        for values in (
+                ('wall_stop_scan', None, .75, .75),
+                ('wall_stop_scan', 'left', .75, None),
+                ('wall_stop_scan', 'left', .10, .10),
+                ('wall_stop_scan', 'left', .75, .81),
+                ('generic', 'left', .75, .75)):
+            with self.assertRaises(ValueError):
+                runner.validate_wall_measurements(*values)
+
     def test_named_process_uses_session_pair_list_and_requires_one_match(self):
         imu = object()
         rf2o = object()
@@ -576,6 +593,7 @@ class HallwayTrialTest(unittest.TestCase):
                 node = fake.MappingSession()
                 self.assertEqual(node.processes, [("observer", observer)])
                 self.assertEqual(node.turn_speed, .12)
+                self.assertEqual(node.speed, .25)
                 self.assertEqual(fake.LOCAL_NODES, str(ram / "sources"))
                 self.assertEqual(node.start_process('lidar', 'unchanged'),
                                  ('lidar', runner.lidar_input_command(
@@ -623,6 +641,9 @@ class HallwayTrialTest(unittest.TestCase):
                 'x_m': 0.0, 'y_m': 0.0, 'z_m': 0.1778,
                 'yaw_rad': runner.math.pi})
             self.assertEqual(manifest['initial_turn_speed'],.12)
+            self.assertEqual(manifest['initial_drive_speed'],.25)
+            self.assertEqual(manifest['protocol'],'generic')
+            self.assertIsNone(manifest['measured_wall'])
             self.assertGreater(manifest['observer_saved_bytes'],0)
             self.assertTrue(manifest['rf2o_command'].endswith('--log-level warn'))
             self.assertEqual(manifest['rf2o_log_scope'], 'process_default')
@@ -635,7 +656,8 @@ class HallwayTrialTest(unittest.TestCase):
                      ROOT / 'local_nodes/replay_recorder.py',
                      ROOT / 'local_nodes/scan_deskew_relay_core.py',
                      ROOT / 'local_nodes/scan_deskew_relay.py',
-                     ROOT / 'analysis/analyze_map_navigation.py']:
+                     ROOT / 'analysis/analyze_map_navigation.py',
+                     ROOT / 'analysis/analyze_stop_scan_protocol.py']:
             source = path.read_text(encoding='utf8')
             if sys.version_info >= (3, 8):
                 ast.parse(source, feature_version=(3, 6))

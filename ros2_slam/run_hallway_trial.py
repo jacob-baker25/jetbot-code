@@ -271,6 +271,43 @@ def summarize(root, analysis_path):
     return report
 
 
+def evaluate_stop_scan_protocol(root, analysis_path):
+    spec = importlib.util.spec_from_file_location(
+        "stop_scan_protocol", str(analysis_path))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    results = list((root / "sessions").glob("*/results.json"))
+    if len(results) != 1:
+        raise RuntimeError("Exactly one saved session is required for protocol review")
+    trajectory = results[0].parent / "trajectory.csv"
+    report = module.evaluate_paths(results[0], trajectory)
+    write_json(results[0].parent / "stop_scan_protocol.json", report)
+    return report
+
+
+def validate_wall_measurements(protocol, side, distance_start, distance_end):
+    values = (distance_start, distance_end)
+    if protocol == 'wall_stop_scan':
+        if side is None or any(value is None for value in values):
+            raise ValueError(
+                'wall_stop_scan requires --wall-side and both wall distances')
+        if any(not math.isfinite(value) or not 0.20 <= value <= 4.0
+               for value in values):
+            raise ValueError(
+                'wall distances must be finite and within 0.20..4.00 m')
+        if abs(distance_start - distance_end) > 0.05:
+            raise ValueError(
+                'wall offsets differ by more than 0.05 m; realign course')
+        return {
+            'side': side,
+            'distance_start_m': distance_start,
+            'distance_end_m': distance_end,
+        }
+    if side is not None or any(value is not None for value in values):
+        raise ValueError('wall measurements require --protocol wall_stop_scan')
+    return None
+
+
 def parse_rf2o_timing(log):
     markers = [line for line in log.splitlines() if 'RF2O_TIMING_ENABLED version=1' in line]
     summaries = []
@@ -610,6 +647,17 @@ def main():
                         help='Laser yaw from base_link in radians; tested scan-convention default pi')
     parser.add_argument('--turn-speed', type=float, default=0.18,
                         help='Initial in-place turn motor command, 0.08..0.30; [ and ] adjust it live')
+    parser.add_argument('--drive-speed', type=float, default=0.25,
+                        help='Initial straight motor command, 0.15..0.60')
+    parser.add_argument('--protocol', choices=('generic', 'wall_stop_scan'),
+                        default='generic',
+                        help='Optional post-run physical-protocol validation')
+    parser.add_argument('--wall-side', choices=('left', 'right'),
+                        help='Measured wall side viewed from behind the robot')
+    parser.add_argument('--wall-distance-start', type=float,
+                        help='Wall-to-LiDAR-center offset at the 0.00 m mark')
+    parser.add_argument('--wall-distance-end', type=float,
+                        help='Wall-to-LiDAR-center offset at the 1.50 m mark')
     parser.add_argument('--wheel-port', default=(
         '/dev/serial/by-id/usb-TinyUSB_TinyUSB_Device_123456-if00'),
         help='Receive-only Waveshare telemetry port for wheel_imu_yaw')
@@ -634,6 +682,14 @@ def main():
         parser.error('--deskew-scans requires --lidar-resampling cartesian')
     if not math.isfinite(args.turn_speed) or not 0.08 <= args.turn_speed <= 0.30:
         parser.error('--turn-speed must be finite and within 0.08..0.30')
+    if not math.isfinite(args.drive_speed) or not 0.15 <= args.drive_speed <= 0.60:
+        parser.error('--drive-speed must be finite and within 0.15..0.60')
+    try:
+        measured_wall = validate_wall_measurements(
+            args.protocol, args.wall_side,
+            args.wall_distance_start, args.wall_distance_end)
+    except ValueError as exc:
+        parser.error(str(exc))
     if (not math.isfinite(args.wheel_velocity_scale)
             or args.wheel_velocity_scale == 0):
         parser.error('--wheel-velocity-scale must be finite and nonzero')
@@ -699,6 +755,9 @@ def main():
                 },
                 "matcher_profile": args.matcher_profile,
                 "initial_turn_speed": args.turn_speed,
+                "initial_drive_speed": args.drive_speed,
+                "protocol": args.protocol,
+                "measured_wall": measured_wall,
                 "wheel_odometry": {
                     "enabled": args.odom == "wheel_imu_yaw",
                     "port": args.wheel_port,
@@ -806,6 +865,7 @@ def main():
             def __init__(self, *values):
                 super(TrialSession, self).__init__(*values)
                 self.turn_speed = args.turn_speed
+                self.speed = args.drive_speed
                 # Observer termination (including its 10-minute cap) aborts the trial.
                 self.processes.append(("observer", observer))
                 self.process_log_paths["observer"] = str(root / "observer.log")
@@ -862,6 +922,22 @@ def main():
                     "error": repr(exc),
                 }
                 exit_code = exit_code or 1
+        if args.protocol == 'wall_stop_scan':
+            try:
+                protocol_report = evaluate_stop_scan_protocol(
+                    root, package / 'analysis' / 'analyze_stop_scan_protocol.py')
+                manifest['stop_scan_protocol'] = protocol_report
+                print('Stop-and-scan physical protocol: {}'.format(
+                    'PASS' if protocol_report['passed'] else 'FAIL'), flush=True)
+                if not protocol_report['passed']:
+                    for error in protocol_report['errors']:
+                        print('  - ' + error, flush=True)
+                    exit_code = exit_code or 10
+            except Exception as exc:
+                manifest['stop_scan_protocol_error'] = repr(exc)
+                print('Stop-and-scan protocol analysis failed: {}'.format(exc),
+                      flush=True)
+                exit_code = exit_code or 10
         manifest.update(exit_code=exit_code, end_unix=time.time(),
                         status="complete" if exit_code == 0 else "failed")
         try:
