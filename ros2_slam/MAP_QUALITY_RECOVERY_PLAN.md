@@ -797,3 +797,67 @@ strict 0.461 m result, occupied fragmentation does not worsen, and the final
 Karto position remains within 0.10 m of the route origin.  Otherwise reject
 the candidate, retain the 0.50 m gate, and require a measured controlled scene
 before any further map-setting experiment.
+
+## Keyframe-distance result and stationary-input diagnostic (2026-12-05)
+
+The valid 0.25 m distance-gate replay rejects denser insertion as a repair for
+moving scans.  It published the same 3,348 deskewed scans with zero late
+messages and created 45 Karto states instead of 30.  Occupied fragmentation
+improved from 267 to 242 components, but occupied cells rose from 1,854 to
+2,214, clearance components rose from 34 to 44, and the largest
+clearance-connected area fell from 3.10 to 2.965 square metres.  Its final
+position was 0.098 m from the origin and moved 0.123 m from the strict result.
+
+The original live-trajectory overlay appeared to lower blocked-route fraction
+from 26.67 to 22.52 percent, only a 15.56 percent relative improvement and
+short of the predeclared 20 percent gate.  That overlay is also not fully
+frame-correct for the candidate because its final map-frame pose moved by
+0.123 m.  A new replay-specific audit therefore reads each map's own
+`KARTO_SCAN_FINAL` states.  At 0.16 m required center clearance, strict has
+four of 18 consecutive path cells blocked while the 0.25 m candidate has
+seven of 29 blocked.  Every one is blocked by inflated occupied cells, not
+unknown space.  The denser gate is reinforcing near-path occupied geometry,
+not merely filling missing free space.  Reject it for moving scans and retain
+the 0.50 m gate.
+
+The blocked segments are spatially repeatable.  On the strict live trajectory
+they occur on both straight legs once outbound and once on return: near
+`x=0.19--0.54 m, y=0`, near `x=1.79 m, y=1.16--1.57 m`, and the same regions
+in reverse.  Removing the additional 0.05 m safety margin still leaves 29 of
+150 strict cells and 23 of 151 candidate-overlay cells blocked.  This is not
+a random turn-only or loop-closure artifact.  Robot-fixed angular returns are
+not revived as an explanation: the earlier audit found no persistent return
+below 0.5 m and no constant-range contaminated antenna sector.
+
+One same-database stationary-median replay provides the first material positive
+lead.  It combined 2,216 stationary revolutions into 20 temporal-median scans,
+had zero late messages and no pose-coverage failures, and created 11 Karto
+states.  The map is visibly more rectilinear; occupied components fall from
+267 to 140, isolated occupied cells from 157 to 75, and replay-specific path
+blockage from 22.22 to 11.11 percent.  Its final position is 0.037 m from the
+origin.  This supports the hypothesis that moving-input integration creates
+much of the duplicated near-path structure.
+
+Do not promote this sparse map.  Its largest clearance-connected area falls
+from 3.10 to 2.035 square metres because the original route stopped roughly
+0.75--1 m apart.  Replaying the same 20 medians with a 0.25 m insertion gate
+produced the identical map, 11 states, and matcher decisions; a gate cannot
+synthesize stationary viewpoints absent from the capture.
+
+The next lab gate is therefore a measured stop-and-scan translation test, not
+another parameter sweep.  Place the LiDAR parallel to a long flat wall at a
+measured offset, mark the LiDAR-center path every 0.25 m for at least 1.5 m,
+drive forward and backward without turning, and remain fully stopped for at
+least three seconds at every mark in both directions.  Keep people and movable
+objects out of the scene and record any lateral drift without steering unless
+safety requires it.  Capture raw LiDAR boundaries, wheel translation, Phidget
+yaw, raw RF2O comparison, and replay data.  Replay only stationary medians at
+the 0.25 m gate with the 4.0 m range cap and strict 0.05 m correction guard.
+
+Advance stop-and-scan only if every planned stop yields a valid median, the
+measured wall offset and outbound/return wall fits agree within 0.05 m, the
+map retains at least 0.16 m center clearance along the measured path, and the
+clearance-connected area covers the full route.  If stationary medians fail
+that measured wall, stop this branch and inspect pose/extrinsic calibration;
+if they pass, run one controlled L route with the same 0.25 m stops before any
+held-out hallway or navigation test.

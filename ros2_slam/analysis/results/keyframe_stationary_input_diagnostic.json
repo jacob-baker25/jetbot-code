@@ -1,0 +1,189 @@
+{
+  "version": 1,
+  "date": "2026-12-05",
+  "replay_source_commit": "a9702c316990809d485619a3ad503026c1c22f29",
+  "capture": "wheel_imu_deskew_lroute_15d41db_02",
+  "database_sha256": "e6c19a26e27f16f97a5f0c6851ca7dd313dc0d78e50c759134c258f41639743f",
+  "fixed_conditions": {
+    "scan_source_topic": "/scan_slam",
+    "maximum_laser_range_m": 4.0,
+    "replay_rate": 0.5,
+    "schedule_lead_s": 15.0,
+    "sequential_match_maximum_translation_m": 0.05,
+    "required_center_clearance_m": 0.16
+  },
+  "keyframe_support_audit": {
+    "dense_scan_overlap_within_0_05_m": {
+      "outbound": 0.9767549261,
+      "return": 0.9646292733
+    },
+    "gate_0_50_m_0_50_rad": {
+      "selected_scans": 30,
+      "keyframe_overlap_within_0_05_m": {
+        "outbound": 0.4657611771,
+        "return": 0.5032069971
+      },
+      "bounded_symmetric_overlap": 0.5405247813
+    },
+    "gate_0_25_m_0_50_rad": {
+      "selected_scans": 45,
+      "keyframe_overlap_within_0_05_m": {
+        "outbound": 0.8269909769,
+        "return": 0.8026465028
+      },
+      "bounded_symmetric_overlap": 0.8544423440
+    },
+    "gate_0_50_m_0_25_rad": {
+      "selected_scans": 45,
+      "keyframe_overlap_within_0_05_m": {
+        "outbound": 0.4735463594,
+        "return": 0.4971279373
+      },
+      "bounded_symmetric_overlap": 0.5540469974
+    },
+    "gate_0_25_m_0_25_rad": {
+      "selected_scans": 60,
+      "keyframe_overlap_within_0_05_m": {
+        "outbound": 0.7661320403,
+        "return": 0.7430307362
+      },
+      "bounded_symmetric_overlap": 0.8481057898
+    }
+  },
+  "excluded_attempts": [
+    {
+      "trial": "replay_lroute_range4_distance025_a9702c3_01",
+      "reason": "Replay scheduling failure: 101 messages were late and maximum lateness was 2.953 seconds. The map was not used."
+    }
+  ],
+  "moving_scan_replays": {
+    "strict_0_50_m": {
+      "karto_states": 30,
+      "sequential_matches": {
+        "accepted": 14,
+        "rejected": 15,
+        "minimum_accepted_response": 0.540035,
+        "maximum_accepted_translation_m": 0.0223607
+      },
+      "final_karto_pose": {
+        "x_m": -0.0519158,
+        "y_m": 0.0133599,
+        "yaw_rad": -2.99907,
+        "position_radius_m": 0.0536072497
+      },
+      "map": {
+        "occupied_cells": 1854,
+        "occupied_components_8_connected": 267,
+        "isolated_occupied_cells_8_connected": 157,
+        "clearance_components_4_connected": 34,
+        "largest_clearance_component_area_m2": 3.1000000924
+      },
+      "replay_specific_path": {
+        "consecutive_cells": 18,
+        "blocked_cells": 4,
+        "blocked_fraction": 0.2222222222,
+        "blocked_due_to_occupied_cells": 4
+      }
+    },
+    "distance_0_25_m": {
+      "trial": "replay_lroute_range4_distance025_a9702c3_02",
+      "archive_sha256": "d80eaf50d0aba760fb5ef43e5d6779eb29d9f8c0e4b1cd385622f2dd907e149c",
+      "late_messages": 0,
+      "maximum_lateness_s": 0.0029348980,
+      "karto_states": 45,
+      "sequential_matches": {
+        "accepted": 18,
+        "rejected": 26,
+        "minimum_accepted_response": 0.729994,
+        "maximum_accepted_translation_m": 0.0316228
+      },
+      "final_karto_pose": {
+        "x_m": -0.0000131067,
+        "y_m": -0.0979305,
+        "yaw_rad": -2.98511,
+        "position_radius_m": 0.0979305009,
+        "position_change_from_strict_m": 0.1227983823
+      },
+      "map": {
+        "occupied_cells": 2214,
+        "occupied_components_8_connected": 242,
+        "isolated_occupied_cells_8_connected": 127,
+        "clearance_components_4_connected": 44,
+        "largest_clearance_component_area_m2": 2.9650000884
+      },
+      "replay_specific_path": {
+        "consecutive_cells": 29,
+        "blocked_cells": 7,
+        "blocked_fraction": 0.2413793103,
+        "blocked_due_to_occupied_cells": 7
+      },
+      "shared_live_trajectory_diagnostic": {
+        "strict_blocked_fraction": 0.2666666667,
+        "candidate_blocked_fraction": 0.2251655629,
+        "relative_improvement": 0.1556291391,
+        "predeclared_required_improvement": 0.20,
+        "frame_caveat": "The candidate final map-frame position differs from strict by 0.123 m, so the strict live trajectory is not a fully frame-correct candidate path. Even this favorable diagnostic misses the predeclared gate."
+      },
+      "decision": "reject",
+      "reason": "It misses the 20 percent shared-path improvement gate, worsens clearance connectivity, and its own frame-correct Karto path has more occupied-clearance blockage than strict."
+    }
+  },
+  "stationary_median_replay": {
+    "trial": "replay_lroute_stationary_median_range4_a9702c3_01",
+    "archive_sha256": "0dd31d87fbf59574a0ab01bed97294196add36c50611b994585e5dc38c1b00e7",
+    "map_pgm_sha256": "50e7a3ac6f226ae75fb14df4eb3073ce9dfc075795811dd56639078dc8547cb6",
+    "late_messages": 0,
+    "maximum_lateness_s": 0.0060487490,
+    "observed_scans": 3348,
+    "stationary_scans": 2216,
+    "episode_candidates": 37,
+    "published_median_episodes": 20,
+    "short_episodes_rejected": 17,
+    "scans_without_pose_coverage": 0,
+    "karto_states": 11,
+    "sequential_matches": {
+      "accepted": 4,
+      "rejected": 6,
+      "minimum_accepted_response": 0.727851,
+      "maximum_accepted_translation_m": 0.0360555
+    },
+    "final_karto_pose": {
+      "x_m": 0.00564297,
+      "y_m": 0.0368566,
+      "yaw_rad": -3.09654,
+      "position_radius_m": 0.0372861
+    },
+    "map": {
+      "occupied_cells": 1062,
+      "occupied_components_8_connected": 140,
+      "isolated_occupied_cells_8_connected": 75,
+      "clearance_components_4_connected": 16,
+      "largest_clearance_component_area_m2": 2.0350000606
+    },
+    "replay_specific_path": {
+      "consecutive_cells": 9,
+      "blocked_cells": 1,
+      "blocked_fraction": 0.1111111111,
+      "blocked_due_to_occupied_cells": 1
+    },
+    "interpretation": "Stationary temporal medians materially reduce duplicated bands, speckle, and self-path blockage. The existing route is too sparsely stopped to qualify the result: only 11 Karto states cover the route and clearance-connected area shrinks."
+  },
+  "stationary_median_distance_0_25_m_replay": {
+    "trial": "replay_lroute_stationary_median_distance025_a9702c3_01",
+    "archive_sha256": "6ff93be5fad44d71a0ca2413e3fa1807131379384cd96b96250057d41300e5d4",
+    "late_messages": 0,
+    "maximum_lateness_s": 0.0044452750,
+    "published_median_episodes": 20,
+    "karto_states": 11,
+    "map_pgm_sha256": "50e7a3ac6f226ae75fb14df4eb3073ce9dfc075795811dd56639078dc8547cb6",
+    "result": "The map and matcher decisions are identical to the 0.50 m stationary-median replay because this capture contains no distinct stationary observations at 0.25 m spacing."
+  },
+  "decision": {
+    "moving_scan_keyframe_distance_m": 0.5,
+    "moving_scan_distance_0_25_m_rejected": true,
+    "further_threshold_tuning_on_current_capture": false,
+    "stationary_median_branch": "promising but not qualified",
+    "next_evidence_gate": "Capture a measured straight-wall out-and-back route without a turn, stopping for at least three seconds every 0.25 m in both directions. Replay only stationary temporal medians with the 0.25 m insertion gate, 4.0 m range cap, wheel/IMU pose, measured scan boundaries, and strict 0.05 m match guard.",
+    "next_gate_reason": "The current database demonstrates that stationary inputs clean the map but lacks the dense stationary positions needed to test coverage and navigation. A controlled wall provides geometric ground truth and separates moving-scan corruption from translation, extrinsic, and environmental causes."
+  }
+}
