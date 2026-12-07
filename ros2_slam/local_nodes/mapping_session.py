@@ -35,7 +35,8 @@ from tf2_ros import (
 from jetbot import Robot
 from ament_index_python.packages import get_package_share_directory
 from matcher_profiles import PROFILE_FILES, expected_parameters, check_karto_config
-from motion_freshness import require_fresh_motion, MAX_MOTION_AGE_S
+from motion_freshness import (
+    require_fresh_motion, MAX_MOTION_AGE_S, MotionDataStaleError)
 
 
 # ============================================================
@@ -74,6 +75,7 @@ WHEEL_MAXIMUM_GAP = 0.10
 WHEEL_PUBLISH_RATE = 20.0
 SCAN_DESKEW_ENABLED = False
 RAW_RF2O_COMPARISON_ENABLED = True
+MOTION_STALE_RECOVERY_ENABLED = False
 IMU_AIDED_ODOM_MODES = ("imu_yaw", "wheel_imu_yaw")
 
 
@@ -313,6 +315,8 @@ class MappingSession(Node):
         self.stationary_only = os.environ.get("JETBOT_STATIONARY_ONLY") == "1"
         self.last_raw_odom = None
         self.checkpoint_failures = []
+        self.motion_stale_events = []
+        self.motion_stale_latched = False
         self.odom_message_count = 0
         self.last_map = None
 
@@ -480,6 +484,21 @@ class MappingSession(Node):
         require_fresh_motion(self.last_odom, self.last_motion_scan,
                              self.get_clock().now().nanoseconds / 1e9,
                              time.monotonic())
+
+    def handle_motion_data_stale(self, error):
+        """Stop once and require an explicit command after stream recovery."""
+        self.stop_robot()
+        message = str(error)
+        event = {
+            "time_unix": time.time(),
+            "message": message,
+        }
+        self.motion_stale_events.append(event)
+        self.motion_stale_latched = True
+        print()
+        print("MOTION SAFETY PAUSE: {}".format(message))
+        print("Robot stopped. Wait for fresh scans, then press the movement key again.")
+        print("Motion will never resume automatically.", flush=True)
 
     def map_callback(self, msg):
 
@@ -1905,7 +1924,18 @@ class MappingSession(Node):
     ):
 
         if (left or right) and getattr(self, "motion_guard_enabled", False):
-            self.require_motion_data()
+            try:
+                self.require_motion_data()
+            except MotionDataStaleError as error:
+                if not MOTION_STALE_RECOVERY_ENABLED:
+                    raise
+                self.handle_motion_data_stale(error)
+                return False
+            if self.motion_stale_latched:
+                self.motion_stale_latched = False
+                print()
+                print("MOTION DATA RECOVERED: movement command accepted.",
+                      flush=True)
 
         left_command = clamp(
             left
@@ -1928,13 +1958,18 @@ class MappingSession(Node):
             right_command
         )
 
+        return True
+
 
     def forward(self):
 
-        self.drive(
+        accepted = self.drive(
             self.speed,
             self.speed
         )
+
+        if not accepted:
+            return
 
         self.moving = True
 
@@ -1945,10 +1980,13 @@ class MappingSession(Node):
 
     def backward(self):
 
-        self.drive(
+        accepted = self.drive(
             -self.speed,
             -self.speed
         )
+
+        if not accepted:
+            return
 
         self.moving = True
 
@@ -1959,10 +1997,13 @@ class MappingSession(Node):
 
     def left(self):
 
-        self.drive(
+        accepted = self.drive(
             self.turn_speed,
             -self.turn_speed
         )
+
+        if not accepted:
+            return
 
         self.moving = True
 
@@ -1973,10 +2014,13 @@ class MappingSession(Node):
 
     def right(self):
 
-        self.drive(
+        accepted = self.drive(
             -self.turn_speed,
             self.turn_speed
         )
+
+        if not accepted:
+            return
 
         self.moving = True
 
@@ -2595,6 +2639,8 @@ class MappingSession(Node):
                 "odom_mode": self.odom_mode,
                 "raw_rf2o_comparison_enabled": (
                     RAW_RF2O_COMPARISON_ENABLED),
+                "motion_stale_recovery_enabled": (
+                    MOTION_STALE_RECOVERY_ENABLED),
                 "imu_yaw_configuration": (
                     {
                         "imu_topic": "/imu/data_raw",
@@ -2709,6 +2755,7 @@ class MappingSession(Node):
                 self.checkpoints
             ),
             "checkpoint_failures": self.checkpoint_failures,
+            "motion_stale_events": self.motion_stale_events,
 
             "segments": segments,
         }
@@ -3042,7 +3089,12 @@ class MappingSession(Node):
                 )
 
                 if self.moving and getattr(self, "motion_guard_enabled", False):
-                    self.require_motion_data()
+                    try:
+                        self.require_motion_data()
+                    except MotionDataStaleError as error:
+                        if not MOTION_STALE_RECOVERY_ENABLED:
+                            raise
+                        self.handle_motion_data_stale(error)
 
                 readable, _, _ = (
                     select.select(

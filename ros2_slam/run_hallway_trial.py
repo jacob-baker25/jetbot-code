@@ -773,6 +773,8 @@ def main():
                 "protocol": args.protocol,
                 "measured_wall": measured_wall,
                 "raw_rf2o_comparison_enabled": raw_rf2o_comparison,
+                "motion_stale_recovery_enabled": (
+                    args.protocol == "wall_stop_scan"),
                 "wheel_odometry": {
                     "enabled": args.odom == "wheel_imu_yaw",
                     "port": args.wheel_port,
@@ -820,6 +822,8 @@ def main():
         session.WHEEL_PUBLISH_RATE = args.wheel_publish_rate
         session.SCAN_DESKEW_ENABLED = args.deskew_scans
         session.RAW_RF2O_COMPARISON_ENABLED = raw_rf2o_comparison
+        session.MOTION_STALE_RECOVERY_ENABLED = (
+            args.protocol == "wall_stop_scan")
         base = session.MappingSession
 
         class TrialSession(base):

@@ -353,11 +353,13 @@ class HallwayTrialTest(unittest.TestCase):
 
     def test_stale_drive_rejected_but_zero_command_always_allowed(self):
         commands = []
-        def reject(): raise RuntimeError("stale")
+        def reject(): raise guard.MotionDataStaleError("stale")
         node = types.SimpleNamespace(motion_guard_enabled=True, require_motion_data=reject,
             robot=types.SimpleNamespace(set_motors=lambda a, b: commands.append((a, b))))
         drive = session_method("drive", dict(clamp=lambda x: x, MOTOR_DIR_L=1,
-                                             MOTOR_DIR_R=1, BIAS_L=1, BIAS_R=1))
+            MOTOR_DIR_R=1, BIAS_L=1, BIAS_R=1,
+            MotionDataStaleError=guard.MotionDataStaleError,
+            MOTION_STALE_RECOVERY_ENABLED=False))
         with self.assertRaises(RuntimeError): drive(node, .2, .2)
         self.assertEqual(commands, [])
         drive(node, 0., 0.)
@@ -567,7 +569,7 @@ class HallwayTrialTest(unittest.TestCase):
 
     def test_stale_during_motion_stops_and_restores_terminal(self):
         stopped, restored = [], []
-        def reject(): raise RuntimeError('MOTION_DATA_STALE scan')
+        def reject(): raise guard.MotionDataStaleError('MOTION_DATA_STALE scan')
         node = types.SimpleNamespace(moving=True, motion_guard_enabled=True,
             odom_mode='imu_yaw', require_motion_data=reject,
             require_processes_alive=lambda:None, print_controls=lambda:None,
@@ -576,11 +578,78 @@ class HallwayTrialTest(unittest.TestCase):
             sys=types.SimpleNamespace(stdin=types.SimpleNamespace(fileno=lambda:0)),
             termios=types.SimpleNamespace(tcgetattr=lambda fd:'saved', TCSADRAIN=1,
                 tcsetattr=lambda *a:restored.append(True)),
-            tty=types.SimpleNamespace(setcbreak=lambda fd:None))
+            tty=types.SimpleNamespace(setcbreak=lambda fd:None),
+            MotionDataStaleError=guard.MotionDataStaleError,
+            MOTION_STALE_RECOVERY_ENABLED=False)
         with self.assertRaisesRegex(RuntimeError, 'MOTION_DATA_STALE'):
             session_method('teleop_loop', ns)(node)
         self.assertTrue(stopped)
         self.assertTrue(restored)
+
+    def test_wall_stale_motion_is_stopped_and_command_is_rejected(self):
+        motor_commands = []
+        handled = []
+        node = types.SimpleNamespace(
+            motion_guard_enabled=True,
+            motion_stale_latched=False,
+            require_motion_data=lambda: (_ for _ in ()).throw(
+                guard.MotionDataStaleError('MOTION_DATA_STALE scan')),
+            handle_motion_data_stale=lambda error: handled.append(str(error)),
+            robot=types.SimpleNamespace(
+                set_motors=lambda left, right: motor_commands.append(
+                    (left, right))),
+        )
+        namespace = dict(
+            MotionDataStaleError=guard.MotionDataStaleError,
+            MOTION_STALE_RECOVERY_ENABLED=True,
+            clamp=lambda value: value,
+            MOTOR_DIR_L=1.0, MOTOR_DIR_R=1.0,
+            BIAS_L=1.0, BIAS_R=1.0,
+        )
+
+        accepted = session_method('drive', namespace)(node, .15, .15)
+
+        self.assertFalse(accepted)
+        self.assertEqual(handled, ['MOTION_DATA_STALE scan'])
+        self.assertEqual(motor_commands, [])
+
+        node.require_motion_data = lambda: None
+        node.motion_stale_latched = True
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            accepted = session_method('drive', namespace)(node, .15, .15)
+
+        self.assertTrue(accepted)
+        self.assertFalse(node.motion_stale_latched)
+        self.assertEqual(motor_commands, [(.15, .15)])
+        self.assertIn('MOTION DATA RECOVERED', output.getvalue())
+
+    def test_rejected_forward_command_does_not_mark_robot_moving(self):
+        node = types.SimpleNamespace(
+            speed=.15, moving=False, last_motor_command=None,
+            drive=lambda left, right: False)
+
+        session_method('forward', {'time': types.SimpleNamespace(
+            monotonic=lambda: 12.0)})(node)
+
+        self.assertFalse(node.moving)
+        self.assertIsNone(node.last_motor_command)
+
+    def test_wall_stale_handler_stops_and_records_safety_pause(self):
+        stopped = []
+        node = types.SimpleNamespace(
+            stop_robot=lambda: stopped.append(True),
+            motion_stale_events=[], motion_stale_latched=False)
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            session_method('handle_motion_data_stale', {
+                'time': types.SimpleNamespace(time=lambda: 123.0),
+            })(node, guard.MotionDataStaleError('MOTION_DATA_STALE scan'))
+
+        self.assertEqual(stopped, [True])
+        self.assertTrue(node.motion_stale_latched)
+        self.assertEqual(node.motion_stale_events, [{
+            'time_unix': 123.0, 'message': 'MOTION_DATA_STALE scan'}])
+        self.assertIn('Motion will never resume automatically',
+                      output.getvalue())
 
     def test_archive_snapshots_sources_and_preserves_failure_evidence(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -685,6 +754,7 @@ class HallwayTrialTest(unittest.TestCase):
             self.assertEqual(manifest['protocol'],'generic')
             self.assertIsNone(manifest['measured_wall'])
             self.assertTrue(manifest['raw_rf2o_comparison_enabled'])
+            self.assertFalse(manifest['motion_stale_recovery_enabled'])
             self.assertGreater(manifest['observer_saved_bytes'],0)
             self.assertTrue(manifest['rf2o_command'].endswith('--log-level warn'))
             self.assertEqual(manifest['rf2o_log_scope'], 'process_default')

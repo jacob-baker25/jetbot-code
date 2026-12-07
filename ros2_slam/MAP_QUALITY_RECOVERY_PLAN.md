@@ -909,3 +909,14 @@ candidate therefore disables RF2O only for `wall_stop_scan` with
 requirements, and retains the previous behavior everywhere else.  Focused
 runner, session, recorder, replay and protocol regressions pass, including a
 timing report with no RF2O comparator samples.
+
+The second attempt confirmed the remaining failure was localized to the LiDAR
+transport.  One serial pause created a 3,257-byte backlog and a 1.32 s scan
+delivery gap; the bounded reader detected the overflow, discarded one partial
+scan and recovered successfully.  At the same time, wheel telemetry remained
+near 50 Hz with a 0.041 s maximum gap, fused odometry remained qualified and
+the recorder reported zero drops.  The 0.35 s motion freshness limit remains
+unchanged.  For this measured-wall protocol only, a stale scan now commands an
+immediate motor stop and rejects motion without terminating the capture; the
+operator must explicitly retry after fresh scans return, so motion is never
+resumed automatically.

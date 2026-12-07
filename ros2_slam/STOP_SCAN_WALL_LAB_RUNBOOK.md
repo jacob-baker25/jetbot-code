@@ -97,6 +97,13 @@ At 1.50 m, do not turn.  Use `S` to travel backward.  At 1.25, 1.00, 0.75,
 The starting speed is 0.15.  Brief repeated `W` or `S` commands are preferable
 near marks.  Do not move the robot by hand at any time.
 
+If the LiDAR stream becomes stale, the wall protocol immediately commands a
+motor stop, rejects the current movement command and records a safety-pause
+event.  It does not terminate the capture and it never restarts motion
+automatically.  Wait until the LiDAR has recovered, then press `W` or `S`
+again; a successful retry prints `MOTION DATA RECOVERED`.  Repeated pauses or
+any failure to recover are grounds to finish with `Q` and preserve the data.
+
 ## Capture notes and artifact transfer
 
 Immediately write down:
