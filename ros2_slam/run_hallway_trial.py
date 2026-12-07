@@ -41,19 +41,26 @@ def named_process(processes, requested_name):
     return matches[0]
 
 
-def replay_topics(odom_mode):
+def raw_rf2o_comparison_enabled(protocol, odom_mode):
+    return not (protocol == "wall_stop_scan" and odom_mode == "wheel_imu_yaw")
+
+
+def replay_topics(odom_mode, include_raw_rf2o=True):
     if odom_mode not in ("imu_yaw", "wheel_imu_yaw", "rf2o"):
         raise ValueError("Unknown odometry mode")
     topics = list(REPLAY_TOPICS_BASE)
     if odom_mode in ("imu_yaw", "wheel_imu_yaw"):
-        topics.extend(("/imu/data_raw", "/odom_rf2o_raw"))
+        topics.append("/imu/data_raw")
+    if odom_mode == "imu_yaw" or (
+            odom_mode == "wheel_imu_yaw" and include_raw_rf2o):
+        topics.append("/odom_rf2o_raw")
     if odom_mode == "wheel_imu_yaw":
         topics.append("/odom_wheel_raw")
     return tuple(topics)
 
 
-def replay_recorder_command(script, path, odom_mode):
-    topics = replay_topics(odom_mode)
+def replay_recorder_command(script, path, odom_mode, include_raw_rf2o=True):
+    topics = replay_topics(odom_mode, include_raw_rf2o)
     if not topics or any(not topic.startswith("/") for topic in topics):
         raise ValueError("Replay topics must be absolute ROS topic names")
     return "python3 -u {} --output {} --odom-mode {}".format(
@@ -257,7 +264,12 @@ def summarize(root, analysis_path):
     required = ["/scan", "/odom_rf2o"]
     odom_mode = result.get("configuration", {}).get("odom_mode")
     if odom_mode in ("imu_yaw", "wheel_imu_yaw"):
-        required.extend(["/imu/data_raw", "/odom_rf2o_raw"])
+        required.append("/imu/data_raw")
+    raw_rf2o_required = result.get("configuration", {}).get(
+        "raw_rf2o_comparison_enabled", True)
+    if odom_mode == "imu_yaw" or (
+            odom_mode == "wheel_imu_yaw" and raw_rf2o_required):
+        required.append("/odom_rf2o_raw")
     if odom_mode == "wheel_imu_yaw":
         required.append("/odom_wheel_raw")
     report["transport_ready_for_supervised_turns"] = report["passed"] and all(
@@ -734,7 +746,9 @@ def main():
     # copy, while the no-overwrite checks still protect an earlier capture.
     replay_bag = Path("/dev/shm") / (args.name + "_replay_bag")
     replay_archive = Path("/dev/shm") / (args.name + "_replay_bag.tar.gz")
-    topics = replay_topics(args.odom)
+    raw_rf2o_comparison = raw_rf2o_comparison_enabled(
+        args.protocol, args.odom)
+    topics = replay_topics(args.odom, raw_rf2o_comparison)
     if replay_bag.exists() or replay_archive.exists():
         parser.error("Replay output already exists in /dev/shm")
     hashes = snapshot_sources(package / "local_nodes", root / "sources")
@@ -758,6 +772,7 @@ def main():
                 "initial_drive_speed": args.drive_speed,
                 "protocol": args.protocol,
                 "measured_wall": measured_wall,
+                "raw_rf2o_comparison_enabled": raw_rf2o_comparison,
                 "wheel_odometry": {
                     "enabled": args.odom == "wheel_imu_yaw",
                     "port": args.wheel_port,
@@ -804,6 +819,7 @@ def main():
         session.WHEEL_MAXIMUM_GAP = args.wheel_maximum_gap
         session.WHEEL_PUBLISH_RATE = args.wheel_publish_rate
         session.SCAN_DESKEW_ENABLED = args.deskew_scans
+        session.RAW_RF2O_COMPARISON_ENABLED = raw_rf2o_comparison
         base = session.MappingSession
 
         class TrialSession(base):
@@ -811,7 +827,8 @@ def main():
                 super(TrialSession, self).start_stack()
                 if args.record_replay:
                     command = replay_recorder_command(
-                        root / 'sources' / 'replay_recorder.py', replay_bag, args.odom)
+                        root / 'sources' / 'replay_recorder.py', replay_bag,
+                        args.odom, raw_rf2o_comparison)
                     manifest['replay_command'] = command
                     write_json(root / 'trial_manifest.json', manifest)
                     self.start_process('replay_recorder', command)
@@ -834,10 +851,11 @@ def main():
             def verify_odom_source(self):
                 if not super(TrialSession, self).verify_odom_source():
                     return False
-                wait_for_rf2o_policies(
-                    Path(self.process_log_paths['rf2o']),
-                    named_process(self.processes, 'rf2o'),
-                    args.rf2o_deadband)
+                if raw_rf2o_comparison:
+                    wait_for_rf2o_policies(
+                        Path(self.process_log_paths['rf2o']),
+                        named_process(self.processes, 'rf2o'),
+                        args.rf2o_deadband)
                 require_lidar_reader(Path(self.process_log_paths['lidar']).read_text(), args.lidar_reader)
                 require_lidar_resampling(Path(self.process_log_paths['lidar']).read_text(),
                                          args.lidar_resampling)
@@ -852,8 +870,11 @@ def main():
                 print('Lidar stamp policy: PASS; mode='+args.lidar_stamp_model, flush=True)
                 print('Scan deskew policy: PASS; enabled={}'.format(
                     args.deskew_scans), flush=True)
-                if args.rf2o_deadband is not None:
+                if args.rf2o_deadband is not None and raw_rf2o_comparison:
                     print('RF2O estimate policy: PASS; deadband='+args.rf2o_deadband, flush=True)
+                elif not raw_rf2o_comparison:
+                    print('RF2O comparison: DISABLED; wheel/IMU is the independent pose source',
+                          flush=True)
                 if args.record_replay:
                     recorder = named_process(
                         self.processes, 'replay_recorder')

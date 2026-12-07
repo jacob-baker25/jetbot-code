@@ -71,6 +71,11 @@ class HallwayTrialTest(unittest.TestCase):
         wheel_topics = runner.replay_topics('wheel_imu_yaw')
         self.assertIn('/odom_wheel_raw', wheel_topics)
         self.assertIn('/odom_rf2o_raw', wheel_topics)
+        wall_topics = runner.replay_topics(
+            'wheel_imu_yaw', include_raw_rf2o=False)
+        self.assertIn('/odom_wheel_raw', wall_topics)
+        self.assertIn('/imu/data_raw', wall_topics)
+        self.assertNotIn('/odom_rf2o_raw', wall_topics)
         self.assertIn('/imu/data_raw', wheel_topics)
         command = runner.replay_recorder_command(
             Path('/tmp/replay recorder.py'), Path('/dev/shm/a b'), 'imu_yaw')
@@ -94,6 +99,14 @@ class HallwayTrialTest(unittest.TestCase):
                 runner.wait_for_replay_ready(log_path, topics, process, timeout=.1)
         with self.assertRaises(ValueError):
             runner.replay_topics('invalid')
+
+    def test_raw_rf2o_comparison_is_disabled_only_for_wall_wheel_protocol(self):
+        self.assertFalse(runner.raw_rf2o_comparison_enabled(
+            'wall_stop_scan', 'wheel_imu_yaw'))
+        self.assertTrue(runner.raw_rf2o_comparison_enabled(
+            'generic', 'wheel_imu_yaw'))
+        self.assertTrue(runner.raw_rf2o_comparison_enabled(
+            'wall_stop_scan', 'imu_yaw'))
 
     def test_rf2o_policy_wait_handles_slow_start_and_early_exit(self):
         marker_log = (
@@ -482,6 +495,7 @@ class HallwayTrialTest(unittest.TestCase):
             WHEEL_MAXIMUM_GAP=.1,
             WHEEL_PUBLISH_RATE=20.0,
             SCAN_DESKEW_ENABLED=False,
+            RAW_RF2O_COMPARISON_ENABLED=True,
         )
         session_method('start_stack', namespace)(node)
         self.assertEqual(started, [
@@ -514,12 +528,38 @@ class HallwayTrialTest(unittest.TestCase):
             WHEEL_SERIAL_PORT='/dev/wheel', WHEEL_VELOCITY_SCALE=-.0076,
             WHEEL_MAXIMUM_GAP=.1, WHEEL_PUBLISH_RATE=20.,
             SCAN_DESKEW_ENABLED=True,
+            RAW_RF2O_COMPARISON_ENABLED=True,
         )
         session_method('start_stack', namespace)(node)
         self.assertEqual(started[-1], 'scan_delay')
         self.assertIn('scan_deskew_relay.py', commands['scan_delay'])
         self.assertIn('--laser-x 0.01', commands['scan_delay'])
         self.assertNotIn('scan_delay_node.py', commands['scan_delay'])
+
+    def test_wall_wheel_mode_omits_optional_rf2o_comparator(self):
+        import shlex
+        started = []
+        node = types.SimpleNamespace(
+            odom_mode='wheel_imu_yaw',
+            scan_distance_gate_mode='motion_aware',
+            slam_params_file='/tmp/profile.yaml',
+            start_process=lambda name, command: started.append(name),
+        )
+        namespace = dict(
+            time=types.SimpleNamespace(sleep=lambda seconds: None),
+            shlex=shlex, LOCAL_NODES='/snapshot',
+            LASER_X=0., LASER_Y=0., LASER_Z=.12, LASER_YAW=3.14,
+            BASE_FRAME='base_link', LASER_FRAME='laser',
+            WHEEL_SERIAL_PORT='/dev/wheel', WHEEL_VELOCITY_SCALE=-.0076,
+            WHEEL_MAXIMUM_GAP=.1, WHEEL_PUBLISH_RATE=20.,
+            SCAN_DESKEW_ENABLED=True,
+            RAW_RF2O_COMPARISON_ENABLED=False,
+        )
+        session_method('start_stack', namespace)(node)
+        self.assertNotIn('rf2o', started)
+        self.assertIn('wheel_odom', started)
+        self.assertIn('imu_yaw_odom', started)
+        self.assertIn('scan_delay', started)
 
     def test_mapping_guard_detects_standalone_encoder_capture(self):
         text = (ROOT / 'local_nodes' / 'mapping_session.py').read_text()
@@ -644,6 +684,7 @@ class HallwayTrialTest(unittest.TestCase):
             self.assertEqual(manifest['initial_drive_speed'],.25)
             self.assertEqual(manifest['protocol'],'generic')
             self.assertIsNone(manifest['measured_wall'])
+            self.assertTrue(manifest['raw_rf2o_comparison_enabled'])
             self.assertGreater(manifest['observer_saved_bytes'],0)
             self.assertTrue(manifest['rf2o_command'].endswith('--log-level warn'))
             self.assertEqual(manifest['rf2o_log_scope'], 'process_default')
@@ -696,3 +737,57 @@ class HallwayTrialTest(unittest.TestCase):
             report=runner.summarize(root,ROOT / 'analysis/check_session_timing.py')
             self.assertTrue(report['passed'])
             self.assertFalse(report['transport_ready_for_supervised_turns'])
+
+    def test_wall_timing_report_does_not_require_disabled_rf2o_comparator(self):
+        import csv
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            session = root / 'sessions/run'
+            session.mkdir(parents=True)
+            result = {
+                'run_status': 'complete',
+                'configuration': {
+                    'odom_mode': 'wheel_imu_yaw',
+                    'raw_rf2o_comparison_enabled': False,
+                },
+                'checkpoints': [
+                    {'label': 'start', 'time_unix': 1},
+                    {'label': 'final', 'time_unix': 30},
+                ],
+            }
+            runner.write_json(session / 'results.json', result)
+            rows = [{'kind': 'start', 'quiet_memory': True,
+                     'include_odom': True}]
+            trajectory = []
+            for index in range(150):
+                stamp = 7 + index * .1
+                receipt = stamp + .08
+                for kind, topic in [
+                        ('imu', '/imu/data_raw'), ('scan', '/scan'),
+                        ('odom', '/odom_wheel_raw'),
+                        ('odom', '/odom_rf2o')]:
+                    rows.append({
+                        'kind': kind, 'topic': topic,
+                        'stamp_ns': round(stamp * 1e9),
+                        'unix_s': receipt, 'ros_age_s': .08,
+                        'receipt_gap_s': .1, 'stamp_gap_s': .1,
+                    })
+                trajectory.append({
+                    'time_unix': receipt + .02,
+                    'rf2o_stamp_s': stamp,
+                    'rf2o_age_s': .1,
+                })
+            with (session / 'trajectory.csv').open('w', newline='') as stream:
+                writer = csv.DictWriter(
+                    stream, fieldnames=list(trajectory[0]))
+                writer.writeheader()
+                writer.writerows(trajectory)
+            (root / 'observer.jsonl').write_text(
+                '\n'.join(json.dumps(row) for row in rows))
+
+            report = runner.summarize(
+                root, ROOT / 'analysis/check_session_timing.py')
+
+            self.assertEqual(
+                report['streams']['/odom_rf2o_raw']['active_count'], 0)
+            self.assertTrue(report['transport_ready_for_supervised_turns'])

@@ -10,9 +10,11 @@ geometry seen in moving-scan maps.  It is not another matcher-parameter sweep.
 The route is a 1.50 m straight out-and-back beside one long, flat wall.  The
 LiDAR center stops every 0.25 m, producing stationary observations at all
 seven physical marks in both directions.  There is no turn.  Raw LiDAR,
-boundary timestamps, live-deskewed LiDAR, wheel/IMU odometry, raw RF2O, TF and
-checkpoint poses are recorded together so subsequent raw, deskewed and
-stationary-median replays use exactly the same physical motion.
+boundary timestamps, live-deskewed LiDAR, wheel/IMU odometry, TF and checkpoint
+poses are recorded together so subsequent raw, deskewed and stationary-median
+replays use exactly the same physical motion.  RF2O is not a pose source for
+this protocol and its optional comparison process is disabled: a LiDAR reader
+recovery must not abort otherwise healthy wheel/IMU evidence.
 
 The automatic protocol gate requires:
 

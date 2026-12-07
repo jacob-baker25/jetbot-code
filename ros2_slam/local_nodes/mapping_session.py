@@ -73,6 +73,7 @@ WHEEL_VELOCITY_SCALE = -0.007621337662870547
 WHEEL_MAXIMUM_GAP = 0.10
 WHEEL_PUBLISH_RATE = 20.0
 SCAN_DESKEW_ENABLED = False
+RAW_RF2O_COMPARISON_ENABLED = True
 IMU_AIDED_ODOM_MODES = ("imu_yaw", "wheel_imu_yaw")
 
 
@@ -1132,8 +1133,13 @@ class MappingSession(Node):
         # stationary and before RF2O establishes its first reference scan.
         time.sleep(3.0)
 
-        # 6. RF2O (direct baseline or raw input to IMU-yaw odometry).
-        self.start_process("rf2o", rf2o_command)
+        # 6. RF2O (direct baseline, raw input to IMU-yaw odometry, or optional
+        # wheel/IMU comparison). A measured-wall run may disable only the
+        # optional comparator so a LiDAR recovery gap cannot invalidate its
+        # independent wheel/IMU pose stream.
+        if (self.odom_mode != "wheel_imu_yaw"
+                or RAW_RF2O_COMPARISON_ENABLED):
+            self.start_process("rf2o", rf2o_command)
 
         # Establish raw/fused odometry and odom->base_link before SLAM receives
         # any delayed scans. The only later process is the lightweight relay.
@@ -1678,9 +1684,14 @@ class MappingSession(Node):
                 slam
             )
         }
+        raw_enabled = (
+            self.odom_mode != "wheel_imu_yaw"
+            or RAW_RF2O_COMPARISON_ENABLED)
         raw = (self.last_raw_odom
-               if self.odom_mode in IMU_AIDED_ODOM_MODES
-               else self.last_odom)
+               if self.odom_mode in IMU_AIDED_ODOM_MODES and raw_enabled
+               else self.last_odom
+               if self.odom_mode not in IMU_AIDED_ODOM_MODES
+               else None)
         if raw is not None:
             snapshot["raw_rf2o"] = dict(raw)
         return snapshot
@@ -1689,7 +1700,10 @@ class MappingSession(Node):
         """Check measured pose times, not just recent callback execution."""
         now = self.get_clock().now().nanoseconds / 1e9
         ages = {}
-        for key in ("rf2o", "slam", "raw_rf2o"):
+        required = ["rf2o", "slam"]
+        if self.odom_mode != "wheel_imu_yaw" or RAW_RF2O_COMPARISON_ENABLED:
+            required.append("raw_rf2o")
+        for key in required:
             pose = snapshot.get(key) if snapshot else None
             if pose is None or not math.isfinite(pose.get("stamp_s", float("nan"))):
                 return None
@@ -2096,7 +2110,7 @@ class MappingSession(Node):
             "time_unix": time.time(),
             "rf2o": snapshot["rf2o"],
             "slam": snapshot["slam"],
-            "raw_rf2o": snapshot["raw_rf2o"],
+            "raw_rf2o": snapshot.get("raw_rf2o"),
             "pose_age_s": ages,
             "odom_mode": self.odom_mode,
         }
@@ -2199,12 +2213,19 @@ class MappingSession(Node):
             )
         )
 
-        raw = checkpoint["raw_rf2o"]
-        print("RAW RF2O x={:+.3f} m y={:+.3f} m yaw={:+.1f} deg".format(
-            raw["x"], raw["y"], raw["yaw_deg"]))
-        print("Pose ages: odom={:.3f}s raw={:.3f}s SLAM={:.3f}s".format(
-            checkpoint["pose_age_s"]["rf2o"], checkpoint["pose_age_s"]["raw_rf2o"],
-            checkpoint["pose_age_s"]["slam"]))
+        raw = checkpoint.get("raw_rf2o")
+        if raw is not None:
+            print("RAW RF2O x={:+.3f} m y={:+.3f} m yaw={:+.1f} deg".format(
+                raw["x"], raw["y"], raw["yaw_deg"]))
+            print("Pose ages: odom={:.3f}s raw={:.3f}s SLAM={:.3f}s".format(
+                checkpoint["pose_age_s"]["rf2o"],
+                checkpoint["pose_age_s"]["raw_rf2o"],
+                checkpoint["pose_age_s"]["slam"]))
+        else:
+            print("RAW RF2O comparison disabled for this protocol")
+            print("Pose ages: odom={:.3f}s SLAM={:.3f}s".format(
+                checkpoint["pose_age_s"]["rf2o"],
+                checkpoint["pose_age_s"]["slam"]))
 
         if len(
             self.checkpoints
@@ -2572,6 +2593,8 @@ class MappingSession(Node):
                 "stationary_only": self.stationary_only,
                 "matcher_profile": self.matcher_profile,
                 "odom_mode": self.odom_mode,
+                "raw_rf2o_comparison_enabled": (
+                    RAW_RF2O_COMPARISON_ENABLED),
                 "imu_yaw_configuration": (
                     {
                         "imu_topic": "/imu/data_raw",
@@ -2604,7 +2627,11 @@ class MappingSession(Node):
                         "maximum_wheel_gap_s": WHEEL_MAXIMUM_GAP,
                         "wheel_publish_rate_hz": WHEEL_PUBLISH_RATE,
                         "wheel_raw_odom_topic": "/odom_wheel_raw",
-                        "rf2o_comparator_topic": "/odom_rf2o_raw",
+                        "rf2o_comparison_enabled": (
+                            RAW_RF2O_COMPARISON_ENABLED),
+                        "rf2o_comparator_topic": (
+                            "/odom_rf2o_raw"
+                            if RAW_RF2O_COMPARISON_ENABLED else None),
                         "output_odom_topic": "/odom_rf2o",
                     }
                     if self.odom_mode == "wheel_imu_yaw"

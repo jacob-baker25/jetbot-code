@@ -851,7 +851,10 @@ drive forward and backward without turning, and remain fully stopped for at
 least three seconds at every mark in both directions.  Keep people and movable
 objects out of the scene and record any lateral drift without steering unless
 safety requires it.  Capture raw LiDAR boundaries, wheel translation, Phidget
-yaw, raw RF2O comparison, and replay data.  Replay only stationary medians at
+yaw, and replay data.  Do not run the optional raw RF2O comparator in this
+protocol: wheel/IMU is the independent pose source, and an RF2O reference
+expiry during LiDAR recovery would otherwise discard valid evidence.  Replay
+only stationary medians at
 the 0.25 m gate with the 4.0 m range cap and strict 0.05 m correction guard.
 
 Advance stop-and-scan only if every planned stop yields a valid median, the
@@ -896,3 +899,13 @@ stationary temporal medians and the 0.25 m insertion distance.  Both consume
 the same recorded `/scan_slam`, odometry and TF streams at 0.5x with an
 eight-second scheduling lead.  The wrapper refuses reused output names and
 conflicting replay processes and requires both replay timing gates to pass.
+
+The first lab attempt reached every preflight gate but ended immediately after
+motion because the optional RF2O comparator expired its scan reference during
+a 1.50 s LiDAR recovery gap.  Wheel odometry, Phidget yaw, fused odometry,
+deskew, SLAM and replay recording were independently healthy.  The follow-up
+candidate therefore disables RF2O only for `wall_stop_scan` with
+`wheel_imu_yaw`, removes its topic from that protocol's recorder and timing
+requirements, and retains the previous behavior everywhere else.  Focused
+runner, session, recorder, replay and protocol regressions pass, including a
+timing report with no RF2O comparator samples.
