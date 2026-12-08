@@ -192,14 +192,14 @@ def rotate(x, y, yaw):
 
 
 def endpoint_cells(episode, resolution=0.05, laser_x=0.0,
-                   laser_y=0.0, laser_yaw=math.pi):
+                   laser_y=0.0, laser_yaw=0.0):
     return cells_for_pose(
         local_endpoints(episode, laser_x, laser_y, laser_yaw),
         episode["pose_tuple"], resolution)
 
 
 def local_endpoints(episode, laser_x=0.0, laser_y=0.0,
-                    laser_yaw=math.pi):
+                    laser_yaw=0.0):
     points = []
     offset_x, offset_y = rotate(laser_x, laser_y, 0.0)
     for index, distance in enumerate(episode["median_ranges"]):
@@ -305,7 +305,7 @@ def closest_revisit(public_episodes, private_episodes, minimum_separation_s,
 
 def optimize_revisit_alignment(first_episode, second_episode,
                                resolution=0.05, laser_x=0.0, laser_y=0.0,
-                               laser_yaw=math.pi,
+                               laser_yaw=0.0,
                                translation_window_m=0.20,
                                translation_step_m=0.025,
                                rotation_window_rad=math.radians(10.0),
@@ -379,7 +379,7 @@ def analyze(database, output, translation_threshold=0.003,
             rotation_threshold=math.radians(1.0), minimum_episode_scans=8,
             stable_range_m=0.05, minimum_observation_fraction=0.60,
             resolution=0.05, laser_x=0.0, laser_y=0.0,
-            laser_yaw=math.pi):
+            laser_yaw=0.0):
     connection = open_read_only(database)
     samples = []
     observed = 0
@@ -517,7 +517,7 @@ def main(args=None):
     parser.add_argument("--resolution", type=float, default=0.05)
     parser.add_argument("--laser-x", type=float, default=0.0)
     parser.add_argument("--laser-y", type=float, default=0.0)
-    parser.add_argument("--laser-yaw", type=float, default=math.pi)
+    parser.add_argument("--laser-yaw", type=float, default=0.0)
     parsed = parser.parse_args(args)
     if (parsed.translation_threshold <= 0
             or parsed.rotation_threshold_degrees <= 0

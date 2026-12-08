@@ -66,7 +66,7 @@ def contiguous_sectors(indices, count):
 
 def analyze(database, near_range=0.50, minimum_observation_fraction=0.75,
             minimum_near_fraction=0.70, maximum_iqr=0.05,
-            laser_yaw=math.pi):
+            laser_yaw=0.0):
     connection = open_read_only(database)
     try:
         rows = connection.execute(
@@ -213,7 +213,7 @@ def main(argv=None):
                         default=0.75)
     parser.add_argument("--minimum-near-fraction", type=float, default=0.70)
     parser.add_argument("--maximum-iqr", type=float, default=0.05)
-    parser.add_argument("--laser-yaw", type=float, default=math.pi)
+    parser.add_argument("--laser-yaw", type=float, default=0.0)
     args = parser.parse_args(argv)
     if args.output_json.exists() or args.output_csv.exists():
         parser.error("output paths must not already exist")

@@ -542,7 +542,7 @@ def replay(database, node, rate=1.0, start_delay=2.0, linger=1.0,
            stationary_median_scans=False,
            correct_lidar_publish_delay=False,
            laser_x=0.0, laser_y=0.0,
-           laser_yaw=math.pi, scan_source_topic="/scan_slam"):
+           laser_yaw=0.0, scan_source_topic="/scan_slam"):
     if scan_source_topic not in ("/scan", "/scan_slam"):
         raise ValueError("Unknown replay scan source: " + scan_source_topic)
     metadata = validate_database(
@@ -685,7 +685,7 @@ def main(args=None):
         "--correct-lidar-publish-delay", action="store_true")
     parser.add_argument("--laser-x", type=float, default=0.0)
     parser.add_argument("--laser-y", type=float, default=0.0)
-    parser.add_argument("--laser-yaw", type=float, default=math.pi)
+    parser.add_argument("--laser-yaw", type=float, default=0.0)
     parsed = parser.parse_args(args)
     if (parsed.rate <= 0 or parsed.start_delay < 0 or parsed.linger < 0
             or parsed.schedule_lead < 0):

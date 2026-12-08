@@ -111,7 +111,7 @@ python3 ros2_slam/run_hallway_trial.py "$trial" \
   --laser-x 0 \
   --laser-y 0 \
   --laser-z 0.1778 \
-  --laser-yaw 3.14159265 \
+  --laser-yaw 0 \
   --source-git-head "$candidate"
 )
 ```

@@ -23,7 +23,7 @@ def coverage_action(has_corrected_scan, has_coverage):
 class DeskewRelayCore(object):
     """Maintain a bounded independent pose history and correct scan payloads."""
 
-    def __init__(self, laser_x=0.0, laser_y=0.0, laser_yaw=math.pi,
+    def __init__(self, laser_x=0.0, laser_y=0.0, laser_yaw=0.0,
                  history_s=5.0):
         values = (laser_x, laser_y, laser_yaw, history_s)
         if not all(math.isfinite(float(value)) for value in values):

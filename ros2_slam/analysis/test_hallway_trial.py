@@ -748,7 +748,7 @@ class HallwayTrialTest(unittest.TestCase):
             self.assertEqual(manifest['matcher_profile'],'narrow')
             self.assertEqual(manifest['laser_transform'], {
                 'x_m': 0.0, 'y_m': 0.0, 'z_m': 0.1778,
-                'yaw_rad': runner.math.pi})
+                'yaw_rad': 0.0})
             self.assertEqual(manifest['initial_turn_speed'],.12)
             self.assertEqual(manifest['initial_drive_speed'],.25)
             self.assertEqual(manifest['protocol'],'generic')

@@ -1,6 +1,7 @@
 import unittest
 
-from analyze_measured_wall import line_fit, pass_summary
+from analyze_measured_wall import (
+    line_fit, normalize_protocol_results, pass_summary)
 
 
 class MeasuredWallAnalysisTest(unittest.TestCase):
@@ -16,6 +17,13 @@ class MeasuredWallAnalysisTest(unittest.TestCase):
         result = pass_summary(rows, .9144)
         self.assertAlmostEqual(result["median_wall_distance_m"], .91)
         self.assertAlmostEqual(result["median_error_m"], -.0044)
+
+    def test_valid_thirteen_checkpoint_protocol_needs_no_normalization(self):
+        value = {"checkpoints": [{"label": str(index)}
+                                  for index in range(13)]}
+        normalized, evidence = normalize_protocol_results(value)
+        self.assertIs(normalized, value)
+        self.assertIsNone(evidence)
 
 
 if __name__ == "__main__":

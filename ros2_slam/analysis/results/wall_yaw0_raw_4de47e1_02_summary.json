@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "trial": "wall_yaw0_raw_4de47e1_02",
+  "source_git_head": "4de47e1a66c1fbbc2d2a61e1ae7f05563455d6db",
+  "bundle_sha256": "8f5db5f754c93b53f09177f8937e6c7e4ba74d5d8417939d548e28e2b2c74e52",
+  "replay_sha256": "22e42fd8ee86b5e5c470dbd2adf48c446f4f30d7b0e3ae415667b0852eec476f",
+  "configuration": {
+    "laser_yaw_deg": 0.0,
+    "scan_policy": "raw",
+    "wall_side": "right",
+    "measured_wall_distance_m": 0.9144
+  },
+  "measured_wall": {
+    "passed": true,
+    "outbound_median_m": 0.8931801061845717,
+    "return_median_m": 0.8924913823479621,
+    "outbound_return_difference_m": 0.0006887238366095616,
+    "maximum_matched_stop_difference_m": 0.0027339842916783708,
+    "outbound_return_angle_difference_deg": 0.12739824786961762,
+    "stationary_scans_per_stop_minimum": 33,
+    "stationary_scans_per_stop_maximum": 34
+  },
+  "physical_protocol": {
+    "passed": false,
+    "maximum_reach_m": 1.4954263264391787,
+    "position_closure_m": 0.11048814756605918,
+    "maximum_cross_track_m": 0.11043975045498,
+    "maximum_heading_change_deg": 5.2944241457378896,
+    "minimum_stationary_dwell_s": 2.678313732147217
+  },
+  "lidar_recovery": {
+    "count": 1,
+    "maximum_scan_delivery_gap_s": 1.4856957830488682,
+    "discarded_partial_scans": 1,
+    "recorder_message_drops": 0
+  },
+  "decision": "Zero-radian LiDAR yaw is validated as the production default."
+}

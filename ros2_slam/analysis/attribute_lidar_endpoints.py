@@ -395,7 +395,7 @@ def analyze(database, results_json, output, resolution=0.05,
             rotation_threshold=math.radians(1.0),
             gate_distance=0.5, gate_heading=0.5,
             keyframe_minimum_hits=1,
-            laser_x=0.0, laser_y=0.0, laser_yaw=math.pi,
+            laser_x=0.0, laser_y=0.0, laser_yaw=0.0,
             stationary_median_scans=False, wheel_frames=None,
             wheel_velocity_scale=None, wheel_maximum_gap=0.10,
             translation_topic="/odom_rf2o", yaw_topic="/odom_rf2o",
@@ -723,7 +723,7 @@ def main(args=None):
     parser.add_argument("--keyframe-minimum-hits", type=int, default=1)
     parser.add_argument("--laser-x", type=float, default=0.0)
     parser.add_argument("--laser-y", type=float, default=0.0)
-    parser.add_argument("--laser-yaw", type=float, default=math.pi)
+    parser.add_argument("--laser-yaw", type=float, default=0.0)
     parser.add_argument("--stationary-median-scans", action="store_true")
     parser.add_argument("--wheel-frames", type=Path)
     parser.add_argument("--wheel-velocity-scale", type=float)

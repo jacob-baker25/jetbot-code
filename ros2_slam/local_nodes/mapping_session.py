@@ -65,7 +65,7 @@ LASER_FRAME = "laser_frame"
 LASER_X = 0.0
 LASER_Y = 0.0
 LASER_Z = 0.1778
-LASER_YAW = 3.14159265
+LASER_YAW = 0.0
 LIDAR_ANGLE_CONVENTION = "hardware_clockwise_to_ros_counterclockwise"
 WHEEL_SERIAL_PORT = (
     "/dev/serial/by-id/"

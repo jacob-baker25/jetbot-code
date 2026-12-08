@@ -9,24 +9,43 @@ fi
 
 trial=$1
 overlay_root=$2
-laser_yaw=${3:-3.14159265}
-scan_policy=${4:-deskew}
+laser_yaw=${3:-0.0}
+scan_policy=${4:-raw}
 script_root=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 repo_root=$(cd "$script_root/.." && pwd)
 candidate=$(git -C "$repo_root" rev-parse HEAD)
 bundle="$HOME/autochair_ros2_ws/experiments/${trial}_bundle.tar.gz"
 replay_archive="/dev/shm/${trial}_replay_bag.tar.gz"
 
-test -f "$script_root/run_hallway_trial.py"
-test -f "$script_root/analysis/analyze_stop_scan_protocol.py"
-test -f "$overlay_root/ws/install/slam_toolbox/share/slam_toolbox/local_setup.bash"
-test ! -e "$bundle"
-test ! -e "${bundle}.partial"
-test ! -e "/dev/shm/${trial}_replay_bag"
-test ! -e "$replay_archive"
-test "$(df -Pk /dev/shm | awk 'NR == 2 {print $4}')" -ge 262144
-test "$(df -Pk "$HOME/autochair_ros2_ws/experiments" |
-  awk 'NR == 2 {print $4}')" -ge 65536
+require_file() {
+  if [ ! -f "$1" ]; then
+    echo "STOP: required file missing: $1" >&2
+    exit 1
+  fi
+}
+require_absent() {
+  if [ -e "$1" ]; then
+    echo "STOP: output already exists: $1" >&2
+    exit 1
+  fi
+}
+require_space_kb() {
+  available=$(df -Pk "$1" | awk 'NR == 2 {print $4}')
+  if [ "$available" -lt "$2" ]; then
+    echo "STOP: insufficient space at $1: ${available} KB available; $2 KB required" >&2
+    exit 1
+  fi
+}
+
+require_file "$script_root/run_hallway_trial.py"
+require_file "$script_root/analysis/analyze_stop_scan_protocol.py"
+require_file "$overlay_root/ws/install/slam_toolbox/share/slam_toolbox/local_setup.bash"
+require_absent "$bundle"
+require_absent "${bundle}.partial"
+require_absent "/dev/shm/${trial}_replay_bag"
+require_absent "$replay_archive"
+require_space_kb /dev/shm 262144
+require_space_kb "$HOME/autochair_ros2_ws/experiments" 65536
 
 if ! python3 - "$laser_yaw" <<'PY'
 import math
@@ -68,7 +87,11 @@ fi
 source /opt/ros/eloquent/setup.bash
 source "$HOME/autochair_ros2_ws/install/setup.bash"
 source "$overlay_root/ws/install/slam_toolbox/share/slam_toolbox/local_setup.bash"
-test "$(ros2 pkg prefix slam_toolbox)" = "$overlay_root/ws/install/slam_toolbox"
+slam_prefix=$(ros2 pkg prefix slam_toolbox)
+if [ "$slam_prefix" != "$overlay_root/ws/install/slam_toolbox" ]; then
+  echo "STOP: wrong slam_toolbox prefix: $slam_prefix" >&2
+  exit 1
+fi
 
 echo
 echo "MEASURED WALL STOP-AND-SCAN TRIAL"
@@ -125,7 +148,7 @@ python3 "$script_root/run_hallway_trial.py" "$trial" \
   --lidar-reader batched \
   --lidar-resampling cartesian \
   --lidar-stamp-model boundary_end \
-  --lidar-input-scans 1200 \
+  --lidar-input-scans 0 \
   --matcher-profile guarded_strict \
   --record-replay \
   "${deskew_args[@]}" \

@@ -10,11 +10,15 @@ geometry seen in moving-scan maps.  It is not another matcher-parameter sweep.
 The route is a 1.50 m straight out-and-back beside one long, flat wall.  The
 LiDAR center stops every 0.25 m, producing stationary observations at all
 seven physical marks in both directions.  There is no turn.  Raw LiDAR,
-boundary timestamps, live-deskewed LiDAR, wheel/IMU odometry, TF and checkpoint
-poses are recorded together so subsequent raw, deskewed and stationary-median
+boundary timestamps, wheel/IMU odometry, TF and checkpoint
+poses are recorded together so subsequent raw, offline-deskewed and stationary-median
 replays use exactly the same physical motion.  RF2O is not a pose source for
 this protocol and its optional comparison process is disabled: a LiDAR reader
 recovery must not abort otherwise healthy wheel/IMU evidence.
+
+The optional raw serial-input audit is disabled. The replay database preserves
+all published scans needed for the comparisons, while disabling the audit
+removes avoidable acquisition and filesystem load.
 
 The automatic protocol gate requires:
 
@@ -75,9 +79,9 @@ bash ros2_slam/run_stop_scan_wall_trial.sh \
   raw
 ```
 
-The final `0` explicitly selects the zero-radian LiDAR-yaw validation
-candidate.  Omitting it preserves the legacy pi-radian transform, so do not
-omit it during the extrinsic-yaw gate.  Verify that the wrapper prints
+The final `0` explicitly records the zero-radian LiDAR yaw. Zero is also the
+validated default, but keeping it explicit makes archived commands auditable.
+Verify that the wrapper prints
 `LiDAR yaw under test: 0.00000000 rad` before entering `RUN`.  The final
 `raw` selects the unmodified scan baseline so this first live test isolates
 the transform change from deskew.  Verify that the wrapper also prints

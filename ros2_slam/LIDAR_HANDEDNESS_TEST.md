@@ -14,10 +14,11 @@ one and rejects a 359-degree upper bound as "360 readings, expected 359". RF2O
 has a separate array-length correction. This compatibility metadata is retained
 deliberately and must not be confused with the angle-direction repair.
 
-The existing 180-degree static yaw is retained. It controls which way the
-lidar's zero ray points on the robot; it cannot correct a reflection and is a
-separate mounting parameter. Scan timestamp behavior, RF2O, scan delay, Karto,
-the matcher profile, and motor controls are unchanged in this repair.
+This historical repair originally retained the then-assumed 180-degree static
+yaw. Later measured-wall and held-out route evidence established that the
+mounting yaw is actually zero; see `LIDAR_EXTRINSIC_YAW_FINDING.md`. The
+handedness repair described here remains valid and separate from that extrinsic
+calibration.
 
 ## Deploy
 

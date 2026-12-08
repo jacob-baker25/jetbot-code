@@ -27,6 +27,13 @@ class WallAnalysisError(RuntimeError):
     pass
 
 
+def normalize_protocol_results(raw_results):
+    """Accept a valid protocol directly or remove one known duplicate final."""
+    if len(raw_results.get("checkpoints", [])) == 13:
+        return raw_results, None
+    return normalize_duplicate_prefinal(raw_results)
+
+
 def percentile(values, fraction):
     ordered = sorted(values)
     if not ordered:
@@ -107,14 +114,14 @@ def open_read_only(path):
 
 def analyze(database, results_path, wall_side, wall_distance,
             dwell_window=2.5, wall_band=0.25, maximum_range=4.0,
-            laser_yaw=math.pi):
+            laser_yaw=0.0):
     if wall_side not in ("left", "right"):
         raise WallAnalysisError("Wall side must be left or right")
     if any(not math.isfinite(value) or value <= 0 for value in (
             wall_distance, dwell_window, wall_band, maximum_range)):
         raise WallAnalysisError("Analysis distances must be positive")
     raw_results = json.loads(Path(results_path).read_text(encoding="utf-8"))
-    normalized, normalization = normalize_duplicate_prefinal(raw_results)
+    normalized, normalization = normalize_protocol_results(raw_results)
     checkpoints = normalized["checkpoints"]
     poses = [checkpoint_pose(item) for item in checkpoints]
     start_x, start_y, unused = poses[0]
@@ -248,7 +255,7 @@ def main(args=None):
     parser.add_argument("--results", type=Path, required=True)
     parser.add_argument("--wall-side", choices=("left", "right"), required=True)
     parser.add_argument("--wall-distance", type=float, required=True)
-    parser.add_argument("--laser-yaw-degrees", type=float, default=180.0)
+    parser.add_argument("--laser-yaw-degrees", type=float, default=0.0)
     parser.add_argument("--output", type=Path)
     parsed = parser.parse_args(args)
     report = analyze(

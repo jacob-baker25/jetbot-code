@@ -29,6 +29,12 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover \
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover \
   -s ros2_slam/analysis -p 'test_stop_scan_wall_wrapper.py'
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover \
+  -s ros2_slam/analysis -p 'test_yaw0_lroute_wrapper.py'
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover \
+  -s ros2_slam/analysis -p 'test_lidar_yaw_defaults.py'
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover \
+  -s ros2_slam/analysis -p 'test_analyze_measured_wall.py'
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover \
   -s ros2_slam/analysis -p 'test_hallway_trial.py'
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover \
   -s ros2_slam/analysis -p 'test_scan_deskew_relay.py'
@@ -42,6 +48,7 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover \
   -s ros2_slam/analysis -p 'test_replay_trial.py'
 bash -n "$script_root/run_stop_scan_wall_trial.sh"
 bash -n "$script_root/run_stop_scan_wall_replays.sh"
+bash -n "$script_root/run_yaw0_lroute_trial.sh"
 
 source /opt/ros/eloquent/setup.bash
 source "$HOME/autochair_ros2_ws/install/setup.bash"
@@ -88,3 +95,6 @@ echo "overlay_root=$overlay_root"
 echo
 echo "Run only after measuring the wall course:"
 echo "  bash ros2_slam/run_stop_scan_wall_trial.sh wall_yaw0_raw_01 $overlay_root 0 raw"
+echo
+echo "Run only after measuring and clearing the L route:"
+echo "  bash ros2_slam/run_yaw0_lroute_trial.sh yaw0_lroute_01 $overlay_root"

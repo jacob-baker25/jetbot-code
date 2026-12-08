@@ -138,7 +138,7 @@ class ScanDeskewer(object):
     """Deskew scan payloads to their scan-end laser pose."""
 
     def __init__(self, timeline, laser_x=0.0, laser_y=0.0,
-                 laser_yaw=math.pi):
+                 laser_yaw=0.0):
         self.timeline = timeline
         self.laser_x = float(laser_x)
         self.laser_y = float(laser_y)

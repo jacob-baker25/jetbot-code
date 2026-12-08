@@ -30,7 +30,7 @@ def open_read_only(path):
     return sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)
 
 
-def analyze(database, laser_x=0.0, laser_y=0.0, laser_yaw=math.pi):
+def analyze(database, laser_x=0.0, laser_y=0.0, laser_yaw=0.0):
     connection = open_read_only(database)
     try:
         timeline = PoseTimeline(pose_samples_from_connection(connection))
@@ -85,7 +85,7 @@ def main(args=None):
     parser.add_argument("--database", type=Path, required=True)
     parser.add_argument("--laser-x", type=float, default=0.0)
     parser.add_argument("--laser-y", type=float, default=0.0)
-    parser.add_argument("--laser-yaw", type=float, default=math.pi)
+    parser.add_argument("--laser-yaw", type=float, default=0.0)
     parsed = parser.parse_args(args)
     print(json.dumps(analyze(
         parsed.database, parsed.laser_x, parsed.laser_y, parsed.laser_yaw),

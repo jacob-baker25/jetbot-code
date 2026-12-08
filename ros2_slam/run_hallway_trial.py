@@ -655,8 +655,8 @@ def main():
                         help='Laser left offset from base_link in meters; tested default 0.0')
     parser.add_argument('--laser-z', type=float, default=0.1778,
                         help='Laser height above base_link in meters; tested default 0.1778')
-    parser.add_argument('--laser-yaw', type=float, default=math.pi,
-                        help='Laser yaw from base_link in radians; tested scan-convention default pi')
+    parser.add_argument('--laser-yaw', type=float, default=0.0,
+                        help='Laser yaw from base_link in radians; measured-wall default 0.0')
     parser.add_argument('--turn-speed', type=float, default=0.18,
                         help='Initial in-place turn motor command, 0.08..0.30; [ and ] adjust it live')
     parser.add_argument('--drive-speed', type=float, default=0.25,

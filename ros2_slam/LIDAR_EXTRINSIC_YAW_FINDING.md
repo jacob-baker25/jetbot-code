@@ -94,24 +94,40 @@ ghost walls and inconsistent corners. A stationary 360-degree scan remains
 recognizable after a 180-degree rotation, but the rotated scan geometry is
 inconsistent with forward wheel/IMU motion.
 
-The wall result plus the held-out moving capture make yaw 0 the strongly
-preferred candidate.  Do not silently change the production default until one
-short live validation confirms that the correct side/distance and improved
-matching survive outside replay.
+The wall result plus the held-out moving capture made yaw 0 the strongly
+preferred candidate.  The subsequent live validation below completed the
+remaining physical gate, so zero radians is now the production default.
 
-## Next gate
+## Live zero-yaw validation
 
-1. Run a short measured-wall live session with yaw 0.  Pass `0` as the third
-   argument and `raw` as the fourth argument to
-   `run_stop_scan_wall_trial.sh`; the wrapper prints both selections before
-   any motion.  It retains pi plus deskew only as its backward-compatible
-   defaults.  The first live gate uses raw scans so yaw is the only changed
-   mapping variable.
-2. Confirm the wall is on the physical side and within 0.10 m of its measured
-   distance.
-3. Run one controlled 90-degree corner and check for a single corner rather
-   than mirrored or doubled structure.
-4. If both pass, repeat the L-route and then change the normal configuration.
+`wall_yaw0_raw_4de47e1_02` used raw scans, zero yaw, a physical right wall at
+0.9144 m, and 13 checkpoint-aligned medians of 33--34 scans each.  It found:
 
-Do not resume motion-filter or scan-keyframe tuning until this transform gate
-is resolved; those changes would confound the much stronger extrinsic finding.
+- outbound wall-distance median 0.8932 m;
+- return wall-distance median 0.8925 m;
+- pass-median difference 0.7 mm;
+- maximum matched-stop difference 2.7 mm; and
+- outbound/return fitted-angle difference 0.13 degrees.
+
+The old 180-degree interpretation could not find enough right-wall points at
+checkpoint 4.  One LiDAR recovery occurred while moving between checkpoints 3
+and 4, but every checkpoint median had complete fresh coverage.  The physical
+route narrowly missed its independent drift gate: observed and estimated
+closure were both approximately 0.11 m.  That real chassis drift does not
+weaken the stationary wall-side result.
+
+## Decision and next gate
+
+The live, replay, and held-out evidence now justify changing every operational
+LiDAR-yaw default to zero.  Historical 180-degree trials remain reproducible
+only when their yaw is supplied explicitly.
+
+The next experiment is one controlled live L-route using raw scans and the new
+zero-yaw default.  It records a single replay database, after which raw and
+deskewed maps are produced offline from the same motion.  Do not tune matcher
+parameters between that pair.  The optional raw serial-input audit is disabled
+for the route because the replay database already preserves the scans and the
+audit added avoidable acquisition load in the live wall run.
+
+Do not resume motion-filter or scan-keyframe tuning until the same-capture
+raw/deskew L-route comparison is complete.

@@ -24,7 +24,7 @@ def parse_args(argv=None):
     parser.add_argument("--delay", type=float, default=DELAY_SECONDS)
     parser.add_argument("--laser-x", type=float, default=0.0)
     parser.add_argument("--laser-y", type=float, default=0.0)
-    parser.add_argument("--laser-yaw", type=float, default=math.pi)
+    parser.add_argument("--laser-yaw", type=float, default=0.0)
     parsed = parser.parse_args(argv)
     if not math.isfinite(parsed.delay) or not 0.10 <= parsed.delay <= 1.0:
         parser.error("--delay must be finite and within 0.10..1.0 seconds")

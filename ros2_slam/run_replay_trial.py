@@ -217,7 +217,7 @@ def parser():
     result.add_argument("--laser-x", type=float, default=0.0)
     result.add_argument("--laser-y", type=float, default=0.0)
     result.add_argument("--laser-z", type=float, default=0.1778)
-    result.add_argument("--laser-yaw", type=float, default=3.14159265)
+    result.add_argument("--laser-yaw", type=float, default=0.0)
     return result
 
 
