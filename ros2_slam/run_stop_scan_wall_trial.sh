@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 set -eo pipefail
 
-if [ "$#" -ne 2 ] ||
+if { [ "$#" -lt 2 ] || [ "$#" -gt 4 ]; } ||
    ! [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9_-]{0,70}$ ]]; then
-  echo "usage: $0 SHORT_TRIAL_NAME STRICT_OVERLAY_ROOT" >&2
+  echo "usage: $0 SHORT_TRIAL_NAME STRICT_OVERLAY_ROOT [LASER_YAW_RAD] [raw|deskew]" >&2
   exit 2
 fi
 
 trial=$1
 overlay_root=$2
+laser_yaw=${3:-3.14159265}
+scan_policy=${4:-deskew}
 script_root=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 repo_root=$(cd "$script_root/.." && pwd)
 candidate=$(git -C "$repo_root" rev-parse HEAD)
@@ -25,6 +27,29 @@ test ! -e "$replay_archive"
 test "$(df -Pk /dev/shm | awk 'NR == 2 {print $4}')" -ge 262144
 test "$(df -Pk "$HOME/autochair_ros2_ws/experiments" |
   awk 'NR == 2 {print $4}')" -ge 65536
+
+if ! python3 - "$laser_yaw" <<'PY'
+import math
+import sys
+try:
+    value = float(sys.argv[1])
+except ValueError:
+    raise SystemExit(1)
+if not math.isfinite(value) or not -2.0 * math.pi <= value <= 2.0 * math.pi:
+    raise SystemExit(1)
+PY
+then
+  echo "STOP: LASER_YAW_RAD must be finite and within +/-2*pi" >&2
+  exit 2
+fi
+if [ "$scan_policy" != "raw" ] && [ "$scan_policy" != "deskew" ]; then
+  echo "STOP: scan policy must be raw or deskew" >&2
+  exit 2
+fi
+deskew_args=()
+if [ "$scan_policy" = "deskew" ]; then
+  deskew_args=(--deskew-scans)
+fi
 
 dirty=$(git -C "$repo_root" status --porcelain --untracked-files=no |
   grep -v 'ros2_slam/local_nodes/__pycache__/.*\.pyc$' || true)
@@ -51,6 +76,8 @@ echo "  - LiDAR center path: parallel to a flat wall"
 echo "  - Mark 0.00 through 1.50 m at 0.25 m intervals"
 echo "  - Keep people and movable objects out of the scene"
 echo "  - Do not use A or D; abort if steering is needed for safety"
+printf '  - LiDAR yaw under test: %.8f rad\n' "$laser_yaw"
+printf '  - Scan policy under test: %s\n' "$scan_policy"
 echo
 echo "At every mark: press SPACE, wait at least 3 seconds, then press L."
 echo "At 1.50 m, reverse with S without turning."
@@ -101,11 +128,11 @@ python3 "$script_root/run_hallway_trial.py" "$trial" \
   --lidar-input-scans 1200 \
   --matcher-profile guarded_strict \
   --record-replay \
-  --deskew-scans \
+  "${deskew_args[@]}" \
   --laser-x 0 \
   --laser-y 0 \
   --laser-z 0.1778 \
-  --laser-yaw 3.14159265 \
+  --laser-yaw "$laser_yaw" \
   --drive-speed 0.15 \
   --turn-speed 0.08 \
   --wall-side "$wall_side" \

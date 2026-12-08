@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "capture": {
+    "database_sha256": "e6c19a26e27f16f97a5f0c6851ca7dd313dc0d78e50c759134c258f41639743f",
+    "duration_s": 248.112,
+    "params_sha256": "7225a739d9584f74d621e88fd6958d6eee402deda533c2c7b6ad3b3364dacf89",
+    "rate": 0.5,
+    "replay_runner_sha256": "2f947bf2f0acc785b5650397dabec9ca8f269b1c8c8947cba8a497858250106a",
+    "schedule_lead_s": 1.0
+  },
+  "raw_scan_comparison": {
+    "yaw_180": {
+      "accepted_sequential_matches": 14,
+      "clearance_component_count": 29,
+      "isolated_occupied_cells": 204,
+      "largest_clearance_component_m2": 3.012500089779497,
+      "late_messages": 0,
+      "low_response_rejections": 1,
+      "map_pgm_sha256": "6083f57aad34e3034d7de82ee835046d200639daa61b6178216d2f446d4d2058",
+      "occupied_cells": 2013,
+      "occupied_component_count": 330,
+      "rejected_sequential_matches": 15,
+      "translation_limit_rejections": 14
+    },
+    "yaw_0": {
+      "accepted_sequential_matches": 29,
+      "clearance_component_count": 4,
+      "isolated_occupied_cells": 7,
+      "largest_clearance_component_m2": 9.205000274330379,
+      "late_messages": 0,
+      "low_response_rejections": 0,
+      "map_pgm_sha256": "99f389361b5a3d6e30449d30f51ad21c9de5496199f68674ed289ee244dbe362",
+      "occupied_cells": 701,
+      "occupied_component_count": 26,
+      "rejected_sequential_matches": 0,
+      "translation_limit_rejections": 0
+    }
+  },
+  "recorded_deskew_comparison": {
+    "yaw_180": {
+      "accepted_sequential_matches": 14,
+      "isolated_occupied_cells": 157,
+      "largest_clearance_component_m2": 3.17750009469688,
+      "late_messages": 0,
+      "occupied_cells": 1883,
+      "occupied_component_count": 280,
+      "rejected_sequential_matches": 15
+    },
+    "yaw_0": {
+      "accepted_sequential_matches": 29,
+      "isolated_occupied_cells": 10,
+      "largest_clearance_component_m2": 9.292500276938084,
+      "late_messages": 0,
+      "occupied_cells": 639,
+      "occupied_component_count": 31,
+      "rejected_sequential_matches": 0
+    }
+  }
+}

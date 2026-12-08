@@ -70,8 +70,18 @@ Use a fresh name if any prior attempt created output:
 cd /dev/shm/stop-scan-wall-CANDIDATE
 bash ros2_slam/run_stop_scan_wall_trial.sh \
   wall_stop_scan_CANDIDATE_01 \
-  /dev/shm/guarded-strict-0c2ff5b
+  /dev/shm/guarded-strict-0c2ff5b \
+  0 \
+  raw
 ```
+
+The final `0` explicitly selects the zero-radian LiDAR-yaw validation
+candidate.  Omitting it preserves the legacy pi-radian transform, so do not
+omit it during the extrinsic-yaw gate.  Verify that the wrapper prints
+`LiDAR yaw under test: 0.00000000 rad` before entering `RUN`.  The final
+`raw` selects the unmodified scan baseline so this first live test isolates
+the transform change from deskew.  Verify that the wrapper also prints
+`Scan policy under test: raw`.
 
 Type `RUN` only after the course is clear.  Wait for every stack, timing,
 odometry and stationary preflight to pass and for the driving controls to

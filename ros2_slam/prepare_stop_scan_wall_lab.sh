@@ -27,6 +27,8 @@ cd "$repo_root"
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover \
   -s ros2_slam/analysis -p 'test_stop_scan_protocol.py'
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover \
+  -s ros2_slam/analysis -p 'test_stop_scan_wall_wrapper.py'
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover \
   -s ros2_slam/analysis -p 'test_hallway_trial.py'
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover \
   -s ros2_slam/analysis -p 'test_scan_deskew_relay.py'
@@ -85,4 +87,4 @@ echo "source_root=$repo_root"
 echo "overlay_root=$overlay_root"
 echo
 echo "Run only after measuring the wall course:"
-echo "  bash ros2_slam/run_stop_scan_wall_trial.sh wall_stop_scan_01 $overlay_root"
+echo "  bash ros2_slam/run_stop_scan_wall_trial.sh wall_yaw0_raw_01 $overlay_root 0 raw"
