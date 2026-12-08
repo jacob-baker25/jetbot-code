@@ -255,3 +255,90 @@ class StationaryMedianScanSelector(object):
             "published_end_stamps": self.published_end_stamps,
             "output_valid_bins": self.output_valid_bins,
         }
+
+
+class CheckpointMedianScanSelector(StationaryMedianScanSelector):
+    """Build one stationary median in a fixed window before each checkpoint."""
+
+    def __init__(self, timeline, checkpoints, dwell_window=2.5, **kwargs):
+        super(CheckpointMedianScanSelector, self).__init__(timeline, **kwargs)
+        if not math.isfinite(float(dwell_window)) or dwell_window <= 0:
+            raise ValueError("Checkpoint dwell window must be positive")
+        if not checkpoints:
+            raise ValueError("At least one checkpoint is required")
+        self.checkpoints = [
+            (str(item[0]), float(item[1])) for item in checkpoints]
+        if any(current[1] <= previous[1]
+               for previous, current in zip(
+                   self.checkpoints, self.checkpoints[1:])):
+            raise ValueError("Checkpoint times must increase")
+        self.dwell_window = float(dwell_window)
+        self.checkpoint_selections = []
+
+    def prepare(self, records):
+        if self.selected or self.observed_scans:
+            raise StationaryAggregationError(
+                "Stationary selector may only be prepared once")
+        candidates = []
+        previous_sequence = None
+        for sequence, payload in records:
+            sequence = int(sequence)
+            if previous_sequence is not None and sequence <= previous_sequence:
+                raise StationaryAggregationError(
+                    "Scan sequences must increase")
+            previous_sequence = sequence
+            self.observed_scans += 1
+            state = self.scan_state(payload)
+            if state is not None and state["stationary"]:
+                self.stationary_scans += 1
+                candidates.append((sequence, state, payload))
+
+        for label, checkpoint_time in self.checkpoints:
+            episode = [
+                item for item in candidates
+                if checkpoint_time - self.dwell_window
+                <= item[1]["end"] <= checkpoint_time]
+            if episode:
+                contiguous = [episode[0]]
+                for item in episode[1:]:
+                    if not self.same_episode(
+                            contiguous[0][1], contiguous[-1][1], item[1]):
+                        break
+                    contiguous.append(item)
+                episode = contiguous
+            before = self.published_episodes
+            self.finish_episode(episode)
+            if self.published_episodes == before:
+                raise StationaryAggregationError(
+                    "Checkpoint {} has no qualifying stationary dwell".format(
+                        label))
+            self.checkpoint_selections.append({
+                "label": label,
+                "checkpoint_time_unix": checkpoint_time,
+                "scan_count": len(episode),
+                "published_sequence": self.published_sequences[-1],
+                "published_end_stamp": self.published_end_stamps[-1],
+                "checkpoint_minus_scan_end_s": (
+                    checkpoint_time - self.published_end_stamps[-1]),
+            })
+        return self
+
+    @classmethod
+    def from_connection(cls, connection, timeline, checkpoints, **kwargs):
+        selector = cls(timeline, checkpoints, **kwargs)
+        import json
+
+        def records():
+            for sequence, encoded in connection.execute(
+                    "SELECT sequence, payload FROM messages "
+                    "WHERE topic='/scan_slam' ORDER BY sequence"):
+                yield sequence, json.loads(encoded)
+
+        return selector.prepare(records())
+
+    def summary(self):
+        result = super(CheckpointMedianScanSelector, self).summary()
+        result["selection_policy"] = "checkpoint_aligned_preceding_dwell"
+        result["dwell_window_s"] = self.dwell_window
+        result["checkpoint_selections"] = self.checkpoint_selections
+        return result

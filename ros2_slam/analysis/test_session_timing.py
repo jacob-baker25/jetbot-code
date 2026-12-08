@@ -28,6 +28,20 @@ def method(name, globals_dict):
 
 
 class SessionTimingTest(unittest.TestCase):
+    def test_checkpoint_deltas_allow_disabled_raw_rf2o_comparator(self):
+        namespace = {}
+        path = Path(__file__).with_name("check_session_timing.py")
+        exec(compile(path.read_text(), str(path), "exec"), namespace)
+        result = {"checkpoints": [
+            {"label": "start", "time_unix": 1.0, "raw_rf2o": None,
+             "rf2o": {"yaw_deg": 2.0}, "slam": {"yaw_deg": 2.0}},
+            {"label": "final", "time_unix": 2.0, "raw_rf2o": None,
+             "rf2o": {"yaw_deg": 3.0}, "slam": {"yaw_deg": 3.0}},
+        ]}
+        rows = namespace["checkpoint_deltas"](result)
+        self.assertNotIn("raw_rf2o_heading_change_deg", rows[-1])
+        self.assertAlmostEqual(rows[-1]["rf2o_heading_change_deg"], 1.0)
+
     def test_busy_callback_stream_does_not_delay_keyboard_or_watchdog(self):
         clock = [0.0]
         dispatched = []
@@ -74,8 +88,11 @@ class SessionTimingTest(unittest.TestCase):
         self.assertTrue(stopped and restored)
 
     def test_checkpoint_requires_all_three_fresh_pose_stamps(self):
-        fn = method("checkpoint_ages", dict(math=__import__("math"), CHECKPOINT_MAX_AGE_SECONDS=.5))
-        node = types.SimpleNamespace(get_clock=lambda: types.SimpleNamespace(
+        fn = method("checkpoint_ages", dict(
+            math=__import__("math"), CHECKPOINT_MAX_AGE_SECONDS=.5,
+            RAW_RF2O_COMPARISON_ENABLED=True))
+        node = types.SimpleNamespace(odom_mode="imu_yaw",
+            get_clock=lambda: types.SimpleNamespace(
             now=lambda: types.SimpleNamespace(nanoseconds=10000000000)))
         good = {k: {"stamp_s": 9.9} for k in ("rf2o", "slam", "raw_rf2o")}
         self.assertIsNotNone(fn(node, good))

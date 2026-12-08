@@ -3,7 +3,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from analyze_stop_scan_protocol import evaluate, evaluate_paths
+from analyze_stop_scan_protocol import (
+    evaluate, evaluate_paths,
+    evaluate_with_duplicate_prefinal_normalization,
+    normalize_duplicate_prefinal,
+)
 
 
 def checkpoint(index, projection, time_unix):
@@ -55,6 +59,32 @@ class StopScanProtocolTest(unittest.TestCase):
         report = evaluate(results, trajectory)
         self.assertFalse(report["passed"])
         self.assertTrue(any("exactly 13" in error for error in report["errors"]))
+
+    def test_duplicate_prefinal_is_audited_and_normalized(self):
+        results, trajectory = self.valid_fixture()
+        duplicate = dict(results["checkpoints"][-1])
+        duplicate["label"] = "checkpoint_12"
+        duplicate["time_unix"] -= 1.0
+        duplicate["rf2o"] = dict(duplicate["rf2o"])
+        duplicate["rf2o"]["x"] += 0.005
+        results["checkpoints"].insert(-1, duplicate)
+        report = evaluate_with_duplicate_prefinal_normalization(
+            results, trajectory)
+        self.assertTrue(report["passed"], report)
+        self.assertFalse(report["raw_protocol"]["passed"])
+        self.assertTrue(report["normalization"]["applied"])
+        self.assertEqual(report["normalization"]["removed_label"],
+                         "checkpoint_12")
+        self.assertEqual(
+            report["normalized_protocol"]["checkpoint_count"], 13)
+
+    def test_normalization_rejects_nonduplicate_extra_checkpoint(self):
+        results, unused = self.valid_fixture()
+        extra = checkpoint(11, .125,
+                           results["checkpoints"][-1]["time_unix"] - 3.0)
+        results["checkpoints"].insert(-1, extra)
+        with self.assertRaisesRegex(ValueError, "position delta"):
+            normalize_duplicate_prefinal(results)
 
     def test_file_interface_reads_csv(self):
         results, trajectory = self.valid_fixture()

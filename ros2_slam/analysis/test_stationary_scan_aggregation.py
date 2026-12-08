@@ -124,6 +124,29 @@ class StationaryScanAggregationTest(unittest.TestCase):
         with self.assertRaises(self.module.StationaryAggregationError):
             selector.prepare([(1, first), (2, second)])
 
+    def test_checkpoint_selector_emits_one_median_per_requested_stop(self):
+        selector = self.module.CheckpointMedianScanSelector(
+            Timeline(), [("start", 3.0), ("final", 7.0)],
+            dwell_window=1.0, minimum_episode_scans=3)
+        records = []
+        for sequence, stamp in enumerate(
+                (2.2, 2.4, 2.6, 6.2, 6.4, 6.6), start=1):
+            records.append((sequence, scan(stamp, [stamp, 1.0])))
+        selector.prepare(records)
+        self.assertEqual(selector.published_episodes, 2)
+        self.assertEqual(
+            [item["label"] for item in selector.checkpoint_selections],
+            ["start", "final"])
+        self.assertEqual(selector.published_episode_scan_counts, [3, 3])
+
+    def test_checkpoint_selector_rejects_missing_dwell(self):
+        selector = self.module.CheckpointMedianScanSelector(
+            Timeline(), [("missing", 3.0)], dwell_window=.5,
+            minimum_episode_scans=3)
+        with self.assertRaisesRegex(
+                self.module.StationaryAggregationError, "missing"):
+            selector.prepare([(1, scan(1.0, [1.0, 1.0]))])
+
 
 if __name__ == "__main__":
     unittest.main()

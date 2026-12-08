@@ -3,6 +3,7 @@
 from __future__ import print_function
 
 import argparse
+import copy
 import csv
 import json
 import math
@@ -174,9 +175,91 @@ def evaluate(results, trajectory, expected_step=0.25,
     }
 
 
-def evaluate_paths(results_path, trajectory_path):
+def normalize_duplicate_prefinal(results, maximum_position_delta=0.02,
+                                  maximum_heading_delta=1.0):
+    """Remove only an accidental checkpoint immediately before ``final``.
+
+    The raw capture remains unchanged.  Normalization is deliberately narrow:
+    exactly one extra checkpoint must exist, it must immediately precede the
+    final checkpoint, and both working-odometry poses must be effectively the
+    same.  Arbitrary extra or misplaced checkpoints remain protocol failures.
+    """
+    checkpoints = results.get("checkpoints", [])
+    if len(checkpoints) != 14:
+        raise ValueError(
+            "Duplicate-prefinal normalization requires exactly 14 checkpoints")
+    previous = checkpoints[-2]
+    final = checkpoints[-1]
+    if final.get("label") != "final":
+        raise ValueError("Last checkpoint is not labeled final")
+    if previous.get("label") in (None, "start", "final"):
+        raise ValueError("Penultimate checkpoint is not an ordinary checkpoint")
+    previous_pose = checkpoint_pose(previous)
+    final_pose = checkpoint_pose(final)
+    position_delta = math.hypot(
+        final_pose[0] - previous_pose[0],
+        final_pose[1] - previous_pose[1])
+    heading_delta = abs(wrapped_degrees(final_pose[2] - previous_pose[2]))
+    time_delta = float(final["time_unix"]) - float(previous["time_unix"])
+    if time_delta < 0:
+        raise ValueError("Final checkpoint predates the penultimate checkpoint")
+    if position_delta > maximum_position_delta:
+        raise ValueError(
+            "Penultimate/final position delta exceeds {:.3f} m".format(
+                maximum_position_delta))
+    if heading_delta > maximum_heading_delta:
+        raise ValueError(
+            "Penultimate/final heading delta exceeds {:.1f} degrees".format(
+                maximum_heading_delta))
+
+    normalized = copy.deepcopy(results)
+    removed = normalized["checkpoints"].pop(-2)
+    evidence = {
+        "applied": True,
+        "method": "remove_duplicate_checkpoint_immediately_before_final",
+        "raw_checkpoint_count": len(checkpoints),
+        "normalized_checkpoint_count": len(normalized["checkpoints"]),
+        "removed_index": len(checkpoints) - 2,
+        "removed_label": removed.get("label"),
+        "retained_label": final.get("label"),
+        "position_delta_m": position_delta,
+        "heading_delta_deg": heading_delta,
+        "time_delta_s": time_delta,
+        "thresholds": {
+            "maximum_position_delta_m": maximum_position_delta,
+            "maximum_heading_delta_deg": maximum_heading_delta,
+        },
+    }
+    return normalized, evidence
+
+
+def evaluate_with_duplicate_prefinal_normalization(results, trajectory):
+    raw = evaluate(results, trajectory)
+    try:
+        normalized_results, evidence = normalize_duplicate_prefinal(results)
+        normalized = evaluate(normalized_results, trajectory)
+        error = None
+    except (KeyError, TypeError, ValueError) as exc:
+        normalized = None
+        evidence = {"applied": False}
+        error = str(exc)
+    return {
+        "version": 1,
+        "passed": bool(normalized and normalized["passed"]),
+        "raw_protocol": raw,
+        "normalization": evidence,
+        "normalization_error": error,
+        "normalized_protocol": normalized,
+    }
+
+
+def evaluate_paths(results_path, trajectory_path, normalize_duplicate=False):
     results = json.loads(Path(results_path).read_text(encoding="utf-8"))
-    return evaluate(results, read_trajectory(trajectory_path))
+    trajectory = read_trajectory(trajectory_path)
+    if normalize_duplicate:
+        return evaluate_with_duplicate_prefinal_normalization(
+            results, trajectory)
+    return evaluate(results, trajectory)
 
 
 def main(args=None):
@@ -184,8 +267,13 @@ def main(args=None):
     parser.add_argument("results", type=Path)
     parser.add_argument("--trajectory", type=Path, required=True)
     parser.add_argument("--output", type=Path)
+    parser.add_argument(
+        "--normalize-duplicate-prefinal", action="store_true",
+        help="audit and remove one pose-identical checkpoint before final")
     parsed = parser.parse_args(args)
-    report = evaluate_paths(parsed.results, parsed.trajectory)
+    report = evaluate_paths(
+        parsed.results, parsed.trajectory,
+        normalize_duplicate=parsed.normalize_duplicate_prefinal)
     encoded = json.dumps(report, indent=2, sort_keys=True, allow_nan=False) + "\n"
     if parsed.output:
         parsed.output.write_text(encoded, encoding="utf-8")

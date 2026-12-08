@@ -99,7 +99,7 @@ def checkpoint_deltas(result):
         row = {"label": cp["label"], "time_unix": cp["time_unix"],
                "pose_age_s": cp.get("pose_age_s")}
         for key in ("raw_rf2o", "rf2o", "slam"):
-            if key in cp and key in first:
+            if cp.get(key) is not None and first.get(key) is not None:
                 delta = cp[key]["yaw_deg"] - first[key]["yaw_deg"]
                 row[key + "_heading_change_deg"] = (delta + 180) % 360 - 180
         output.append(row)

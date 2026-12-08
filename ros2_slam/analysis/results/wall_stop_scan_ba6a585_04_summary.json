@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "capture": "wall_stop_scan_ba6a585_04",
+  "capture_sha256": {
+    "bundle": "ed6ae053fb8593a808f647804dd226168db89efc106ce13cf6f7e23bea449b29",
+    "replay": "d6d07da5df05382e1a2bb00ca060b1568931f00a98ed3b340cdc2d9f06d68bb2"
+  },
+  "protocol_normalization": {
+    "passed": true,
+    "method": "remove_duplicate_checkpoint_immediately_before_final",
+    "raw_checkpoint_count": 14,
+    "normalized_checkpoint_count": 13,
+    "removed_label": "checkpoint_12",
+    "retained_label": "final",
+    "duplicate_position_delta_m": 0.0,
+    "duplicate_heading_delta_deg": 0.011594861057032002
+  },
+  "trajectory": {
+    "maximum_reach_m": 1.4882729005314288,
+    "position_closure_m": 0.009248004924140709,
+    "heading_closure_deg": 2.791123708256468,
+    "maximum_cross_track_m": 0.013195942682339142,
+    "minimum_stationary_dwell_s": 3.8934502601623535
+  },
+  "checkpoint_median_selection": {
+    "observed_scans": 1812,
+    "stationary_scans": 1411,
+    "scans_without_pose_coverage": 6,
+    "published_checkpoint_medians": 13,
+    "scan_counts_per_median_minimum": 31,
+    "scan_counts_per_median_maximum": 35
+  },
+  "physical_reference": {
+    "wall_side": "right",
+    "wall_distance_m": 0.9144
+  },
+  "laser_yaw_zero_degrees": {
+    "passed": true,
+    "wall_appears_on_physical_side": true,
+    "outbound_median_wall_distance_m": 0.9073190624879902,
+    "return_median_wall_distance_m": 0.9071814276532351,
+    "outbound_return_median_difference_m": 0.00013763483475515148,
+    "maximum_matched_stop_difference_m": 0.0025015369056431425,
+    "outbound_wall_angle_deg": 1.4054580234334628,
+    "return_wall_angle_deg": 1.6093993673440972,
+    "outbound_return_angle_difference_deg": 0.20394134391063434,
+    "outbound_wall_rms_residual_m": 0.02111251269871452,
+    "return_wall_rms_residual_m": 0.019043923867648818
+  },
+  "laser_yaw_180_degrees": {
+    "physical_right_wall_selection": "failed_insufficient_points",
+    "mirrored_left_wall_selection_passed": true,
+    "interpretation": "The physically right-hand wall is projected to the left of the recorded forward path."
+  },
+  "conclusion": {
+    "status": "strong_evidence",
+    "supported_laser_yaw_deg": 0.0,
+    "contradicted_laser_yaw_deg": 180.0,
+    "next_test": "Replay the same capture and then run a short live map with laser yaw 0 before changing the production default."
+  }
+}
