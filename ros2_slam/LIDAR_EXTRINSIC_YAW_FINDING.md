@@ -73,6 +73,7 @@ extrinsic.
 | 8-connected occupied components | 330 | 26 |
 | Isolated occupied cells | 204 | 7 |
 | Clearance-connected components | 29 | 4 |
+| Clearance-safe cells reachable from start | 1,205 | 3,682 |
 | Largest clearance-connected area | 3.01 m2 | 9.21 m2 |
 
 The recorded live-deskew stream independently showed the same direction of

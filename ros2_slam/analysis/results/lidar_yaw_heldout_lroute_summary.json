@@ -19,6 +19,7 @@
       "map_pgm_sha256": "6083f57aad34e3034d7de82ee835046d200639daa61b6178216d2f446d4d2058",
       "occupied_cells": 2013,
       "occupied_component_count": 330,
+      "reachable_clearance_cells_from_start": 1205,
       "rejected_sequential_matches": 15,
       "translation_limit_rejections": 14
     },
@@ -32,6 +33,7 @@
       "map_pgm_sha256": "99f389361b5a3d6e30449d30f51ad21c9de5496199f68674ed289ee244dbe362",
       "occupied_cells": 701,
       "occupied_component_count": 26,
+      "reachable_clearance_cells_from_start": 3682,
       "rejected_sequential_matches": 0,
       "translation_limit_rejections": 0
     }
