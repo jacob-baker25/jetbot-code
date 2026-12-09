@@ -1,5 +1,8 @@
 # Bounded lidar batching: one acquisition comparison
 
+> **Status (2026-12-09): qualified evidence.** Batched acquisition is promoted;
+> this comparison is retained for history, not as a pending trial.
+
 2026-11-17. Goal: remove avoidable serial-call overhead from the existing normal
 scan path before attempting a larger native-driver migration. This is a candidate,
 not a claim that the Jetson's backlog cause has been proven or fixed.

@@ -1,5 +1,8 @@
 # Passive ROS IMU qualification
 
+> **Status (2026-12-09): qualified reference.** The Phidget convention remains
+> part of the wheel/IMU stack. Current next steps are in `CURRENT_STATUS.md`.
+
 ## Scope
 
 `phidget_imu_publisher.py` publishes only the measurement established by the

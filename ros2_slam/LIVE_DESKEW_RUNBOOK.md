@@ -1,5 +1,8 @@
 # Live deskew candidate runbook
 
+> **Status (2026-12-09): completed candidate runbook.** Deskew is integrated in
+> the promoted indoor runner. Use this only to reproduce the original gate.
+
 Pinned source commit:
 `15d41db03fff483032f171a04742d6deb5c1e776`
 

@@ -1,5 +1,8 @@
 # Hallway mapping and MOT0110 preparation — November 5, 2026
 
+> **Status (2026-12-09): historical plan.** Its yaw=pi assumption was disproven.
+> The qualified transform is yaw zero; see `CURRENT_STATUS.md`.
+
 ## Decision and priority
 
 Tomorrow (November 6), validate the new IMU, then test whether better rotational

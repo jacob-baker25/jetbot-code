@@ -1,5 +1,8 @@
 # Recorder repair and measured turn test
 
+> **Status (2026-12-09): historical completed repair sequence.** Retain for
+> evidence; do not use as the current lab plan.
+
 Update 2026-11-13: the first stationary attempt failed before recorder
 qualification. Follow [IMU publisher timing repair](IMU_PUBLISHER_TIMING_REPAIR.md)
 for the next stationary run; defer the motion sequence below until it passes.

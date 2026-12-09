@@ -1,5 +1,8 @@
 # RF2O calculation logging comparison
 
+> **Status (2026-12-09): historical timing evidence.** Do not treat its suspects
+> as current root causes; wheel translation is now selected.
+
 2026-11-16. Stage trial 02 (b835110) completed with verified C++ timing. Three
 calculation/pose/logging calls took 217-223 ms while their internal solver timers
 reported 23-28 ms. Odometry publication, TF publication and spin were short.

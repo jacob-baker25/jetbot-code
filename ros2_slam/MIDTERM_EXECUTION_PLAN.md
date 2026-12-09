@@ -1,5 +1,8 @@
 # Tactical plan: a credible hallway demonstration in 2-3 weeks
 
+> **Status (2026-12-09): historical schedule.** Replace its dates and next
+> actions with `PROJECT_TIMELINE_2027.md`.
+
 2026-11-16. Minimum target: manually produce a measured short-hallway map and
 demonstrate repeatable localization after restart. Next target: a short supervised
 autonomous goal on that map. Full-building navigation and production-grade

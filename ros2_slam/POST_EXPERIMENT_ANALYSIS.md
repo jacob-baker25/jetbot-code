@@ -1,5 +1,8 @@
 # Post-experiment analysis and highest-value next step
 
+> **Status (2026-12-09): historical analysis.** Later guarded matching, wheel,
+> timing, yaw-zero, and range evidence supersedes its proposed next actions.
+
 Historical analysis from November 2. For the current November 4 deployment and
 test procedure, follow [LAB_EXPERIMENT_PLAN.md](LAB_EXPERIMENT_PLAN.md).
 The heading-aware gate has since passed its handoff test (26 accepts, 27 Karto

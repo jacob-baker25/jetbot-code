@@ -1,5 +1,8 @@
 # Map-quality measurement worksheet
 
+> **Status (2026-12-09): active physical reference.** Qualified yaw is zero;
+> unresolved dimensions remain explicitly provisional.
+
 Record these once before the next moving capture. Rough tape-measure values are
 more useful than visual guesses; use meters and note the measurement uncertainty.
 

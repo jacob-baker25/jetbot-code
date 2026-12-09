@@ -1,5 +1,9 @@
 # Experimental IMU-yaw-aided odometry
 
+> **Status (2026-12-09): historical architecture.** The promoted stack now uses
+> wheel translation plus Phidget yaw. Do not select this older RF2O mode by
+> default.
+
 ## Architecture
 
 This mode is opt-in. Existing runs without a fourth mode argument continue to

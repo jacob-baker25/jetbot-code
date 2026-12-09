@@ -1,5 +1,8 @@
 # Lidar delivery repair: evidence and next trial
 
+> **Status (2026-12-09): historical investigation.** Later batching, boundary
+> timing, yaw, and deskew work supersedes its next-trial instructions.
+
 2026-11-15. Objective: continuous, correctly timed lidar/odometry for supervised
 hallway mapping, followed by map geometry and localization validation.
 

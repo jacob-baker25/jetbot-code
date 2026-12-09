@@ -1,5 +1,9 @@
 # Passive replay capture and map-quality gate
 
+> **Status (2026-12-09): qualified replay architecture reference.** Replay is
+> promoted; the pending decisions in this document have been resolved in
+> `CURRENT_STATUS.md`.
+
 ## Scope
 
 This candidate leaves the tested `guarded_strict` mapping profile unchanged.

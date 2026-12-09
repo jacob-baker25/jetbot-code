@@ -1,5 +1,8 @@
 # From supervised hallway mapping to autonomous traversal
 
+> **Status (2026-12-09): architecture reference, next actions superseded.** Use
+> `INDOOR_NAVIGATION_HANDOFF.md` and `PROJECT_TIMELINE_2027.md` for current work.
+
 2026-11-15. Goal: a repeatable, geometrically credible hallway map on which the
 JetBot can localize and drive between goals. A stationary PASS is one prerequisite,
 not the deliverable. Keep the actual hallway unchanged; measurement tape is for

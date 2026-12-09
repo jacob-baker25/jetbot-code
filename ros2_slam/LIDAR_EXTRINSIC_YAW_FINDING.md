@@ -1,5 +1,9 @@
 # LiDAR extrinsic-yaw finding
 
+> **Status (2026-12-09): qualified result.** Zero yaw is the production default.
+> Any “next experiment” language below records the sequence at that time and is
+> superseded by `CURRENT_STATUS.md`.
+
 ## Result
 
 The measured right-wall stop-and-scan capture
@@ -116,18 +120,18 @@ route narrowly missed its independent drift gate: observed and estimated
 closure were both approximately 0.11 m.  That real chassis drift does not
 weaken the stationary wall-side result.
 
-## Decision and next gate
+## Decision and completed follow-on
 
 The live, replay, and held-out evidence now justify changing every operational
 LiDAR-yaw default to zero.  Historical 180-degree trials remain reproducible
 only when their yaw is supplied explicitly.
 
-The next experiment is one controlled live L-route using raw scans and the new
-zero-yaw default.  It records a single replay database, after which raw and
-deskewed maps are produced offline from the same motion.  Do not tune matcher
-parameters between that pair.  The optional raw serial-input audit is disabled
-for the route because the replay database already preserves the scans and the
-audit added avoidable acquisition load in the live wall run.
+That controlled live L-route and its same-capture replay comparison are now
+complete. The zero-yaw route produced coherent local L-shaped geometry. Live
+deskew preserved the corrected map, and the later 4.0 m indoor transfer removed
+weak distant structure without changing the final mapped route materially.
 
-Do not resume motion-filter or scan-keyframe tuning until the same-capture
-raw/deskew L-route comparison is complete.
+Zero yaw, wheel translation, Phidget yaw, boundary-end stamps, live deskew, and
+the guarded-strict 4 m profile are now the frozen indoor configuration. Do not
+resume motion-filter or scan-keyframe tuning unless saved-map localization or
+real planning exposes a specific repeatable map failure.

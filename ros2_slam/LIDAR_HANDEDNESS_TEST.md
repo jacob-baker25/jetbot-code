@@ -1,5 +1,8 @@
 # RPLIDAR handedness repair and validation
 
+> **Status (2026-12-09): qualified repair evidence.** The clockwise-to-ROS
+> conversion remains active and is separate from the zero-yaw extrinsic.
+
 ## What was wrong
 
 The Python RPLIDAR library reports the scanner's native angle, which increases

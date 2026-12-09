@@ -1,5 +1,9 @@
 # Guarded-strict mapping candidate
 
+> **Status (2026-12-09): completed.** The guarded-strict policy passed and is
+> retained inside `guarded_strict_range4`. Do not rerun this candidate as the
+> current next step; see `CURRENT_STATUS.md`.
+
 ## Decision and evidence
 
 Test one change: reduce the sequential scan matcher's maximum translation

@@ -1,5 +1,8 @@
 # IMU publisher timing repair and stationary qualification
 
+> **Status (2026-12-09): qualified repair evidence.** Retain for implementation
+> history; it is not the current experiment plan.
+
 2026-11-13. This supersedes the next stationary-run instructions in
 RECORDER_REPAIR_AND_TURN_TEST.md. Motion tests remain conditional on timing
 qualification. Keep the hallway and IMU mounting unchanged.

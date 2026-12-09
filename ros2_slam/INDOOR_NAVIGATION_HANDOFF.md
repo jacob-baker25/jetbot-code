@@ -1,5 +1,8 @@
 # Indoor mapping freeze and navigation handoff
 
+> **Status (2026-12-09): active.** This is the current localization, planning,
+> motor-safety, and lab-gate document.
+
 ## Decision
 
 The yaw-zero, wheel/IMU, boundary-timed, live-deskewed, guarded-strict 4 m

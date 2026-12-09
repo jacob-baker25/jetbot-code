@@ -5,9 +5,11 @@
 - `main`: reviewed integration code. It is not automatically a hardware-qualified release.
 - `experiment/scan-gate-diagnostics`: existing experiment history; do not rewrite it.
 - `imu-heading-log`: existing teammate contribution; preserve it for selective review.
-- New work: one branch per task, based on an explicitly agreed commit. Current
-  offline translation investigation: `analysis/stationary-sequence-replay`, based
-  on `ee19f72` (coarse-level repair). No one else should push to this task branch.
+- New work: one branch per task, based on an explicitly agreed commit. The
+  completed map-quality investigation and current navigation handoff live on
+  `analysis/map-quality-replay`. Start new localization, planning, or motor
+  interface work from an explicitly reviewed commit on that branch; do not
+  revive the obsolete `analysis/stationary-sequence-replay` instructions.
 - Each contributor uses a separate clone/worktree. Do not share a writable checkout.
 
 Open a pull request for each task. State the base commit, problem, tests, hardware
@@ -45,6 +47,13 @@ Never delete build directories underneath a symlink install.
 Label a commit as hardware-qualified only after a completed run meets the stated
 criteria. Timing PASS, stationary PASS, map geometry PASS and navigation PASS are
 different qualifications. Keep the last qualified commit and experiment archive.
+
+Before resuming after a break, read `README.md`,
+`ros2_slam/CURRENT_STATUS.md`, and
+`ros2_slam/DOCUMENTATION_INDEX.md`. The indoor mapping profile was promoted in
+`55fc4422767896819657b4be6723afd93c0158a7`; later branch commits update
+documentation and navigation gates. Mapping qualification does not imply saved
+map localization, planning, motor-control, or wheelchair qualification.
 
 ## Teammate heading contribution
 

@@ -1,5 +1,8 @@
 # Coarse-level repair: deploy and qualify while stationary
 
+> **Status (2026-12-09): historical qualified repair evidence.** The production
+> mapping stack now uses wheel translation, not RF2O translation.
+
 2026-11-17. The integrated core is byte-for-byte (normalized text) the candidate
 verified by rf2o_offline_coarse_01: source SHA256
 c6c55ee42fc954255e7bb0a7e2d232681d53013da9613c1c27b90a7073656ec1.

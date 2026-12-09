@@ -1,5 +1,8 @@
 # RF2O stage timing: locate the remaining delay
 
+> **Status (2026-12-09): historical timing investigation.** Its “current step”
+> is superseded; wheel translation is selected for the indoor stack.
+
 2026-11-16. Goal: continuous usable odometry, then measured hallway map geometry
 and saved-map localization. Current step: locate delays that occur without IMU.
 

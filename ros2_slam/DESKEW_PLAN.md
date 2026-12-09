@@ -1,5 +1,8 @@
 # LiDAR deskew plan
 
+> **Status (2026-12-09): completed design/evidence.** Live deskew is now part of
+> the qualified indoor stack. For current work, start with `CURRENT_STATUS.md`.
+
 ## Goal
 
 Improve wall geometry without giving up the loop closure already demonstrated

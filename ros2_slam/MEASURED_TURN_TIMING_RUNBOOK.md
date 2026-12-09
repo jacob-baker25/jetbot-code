@@ -1,5 +1,8 @@
 # Measured turn-timing validation
 
+> **Status (2026-12-09): completed evidence runbook.** Its timing measurements
+> informed live deskew; it is not the current next experiment.
+
 This is a short sensor-calibration experiment, not a mapping run.  It validates
 the external floor angle, integrated Phidget yaw, LiDAR before/after geometry,
 measured scan boundaries, and actual keyboard/motor command history before any

@@ -1,5 +1,8 @@
 # Wheel-odometry independent validation
 
+> **Status (2026-12-09): completed qualified evidence.** The validated scale is
+> now used by the promoted wheel/IMU stack.
+
 This is the decision gate between raw encoder calibration and implementation
 of wheel-translation plus Phidget-yaw odometry.  Do not refit the scale on this
 run.  The fixed calibration from `wheel_translation_92b538c_01` is:

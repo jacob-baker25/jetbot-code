@@ -1,5 +1,8 @@
 # Saved-scan check of the coarse-level rejection hypothesis
 
+> **Status (2026-12-09): historical offline evidence.** Retained to explain the
+> RF2O repair; it is not a pending task.
+
 2026-11-17. Run from home over SSH with all mapping/probe sessions stopped.
 No live experiment, sensor access, motor commands, colcon build or deployment.
 

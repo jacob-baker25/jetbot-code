@@ -1,5 +1,8 @@
 # Verified hallway experiment: parameter-loading repair
 
+> **Status (2026-12-09): historical completed repair plan.** Karto parameter
+> loading is verified; use `CURRENT_STATUS.md` for the present configuration.
+
 This plan supersedes the YAML-only experiment in commit 97ede4e. The previous
 loader ignored YAML values. Deploy and rebuild this repair before testing.
 

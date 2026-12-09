@@ -1,5 +1,9 @@
 # Yaw-zero live L-route validation
 
+> **Status (2026-12-09): active mapping fallback.** The configuration is
+> qualified, but the next project gate is localization on the existing map, not
+> another routine mapping run.
+
 ## Purpose
 
 This is the controlled live validation for the promoted indoor mapping stack.

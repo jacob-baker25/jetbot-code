@@ -1,5 +1,8 @@
 # Stationary raw-angle capture and offline findings
 
+> **Status (2026-12-09): completed rejected-candidate evidence.** Do not deploy
+> the gap-interpolation approach; see `CURRENT_STATUS.md` for the selected stack.
+
 2026-11-17. Do not deploy the offline gap-interpolation candidate as a mapping
 fix. It failed slow-turn qualification. RF2O C++, IMU fusion, scan geometry and
 published ranges are unchanged by this branch. No colcon build is needed.

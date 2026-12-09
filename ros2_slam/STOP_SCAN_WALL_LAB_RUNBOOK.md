@@ -1,5 +1,8 @@
 # Measured wall stop-and-scan lab runbook
 
+> **Status (2026-12-09): completed.** This experiment exposed the zero-yaw
+> extrinsic; see `LIDAR_EXTRINSIC_YAW_FINDING.md` for the decision.
+
 This is the next evidence gate in `MAP_QUALITY_RECOVERY_PLAN.md`.  It tests
 whether temporal-median LiDAR scans collected at dense, known stationary poses
 can preserve a measured straight passage without the duplicated occupied

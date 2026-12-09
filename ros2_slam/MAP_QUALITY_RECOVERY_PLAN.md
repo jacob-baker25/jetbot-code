@@ -1,5 +1,9 @@
 # Map quality recovery plan
 
+> **Status (2026-12-09): completed investigation and decision log.** Read the
+> final corrected-yaw/range-transfer sections for the outcome. Current next
+> actions are in `INDOOR_NAVIGATION_HANDOFF.md`.
+
 ## Objective and decision rule
 
 Produce a repeatable occupancy map that preserves the demonstrated closed-route
@@ -7,11 +11,12 @@ pose closure and leaves the real hallway connected after applying the documented
 0.16 m center-to-obstacle clearance.  A visually different map is not success.
 The map must support a saved-map localization trial and a supervised short route.
 
-The current replay database has completed its purpose.  Deskewing, rotation
-filtering, denser keyframes, range limiting, relaxed matcher corrections, and
-stationary-only selection did not make it navigation-ready.  Do not run another
-parameter sweep on that capture.  The next work must identify the faulty layer
-before changing mapping code again.
+At this early stage, the original home replay had completed its purpose:
+deskewing, rotation filtering, denser keyframes, range limiting, relaxed matcher
+corrections, and stationary-only selection did not make that incorrectly
+oriented capture navigation-ready. The later measured-wall and held-out replay
+work identified the faulty LiDAR extrinsic, qualified yaw zero, and produced
+the clean map described in the final sections of this document.
 
 ## Current evidence
 
