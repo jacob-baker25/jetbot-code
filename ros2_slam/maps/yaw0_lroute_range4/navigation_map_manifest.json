@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "map_id": "yaw0_lroute_range4_942605f_01_deskew_range4",
+  "qualification": "indoor_navigation_candidate",
+  "source_archive": {
+    "filename": "yaw0_lroute_range4_942605f_01_deskew_range4.tar.gz",
+    "sha256": "a2617658f64cfbe4884b9811df8afd44ac7fbc8afff9a269b40e5743cce86e93",
+    "member_root": "yaw0_lroute_range4_942605f_01_deskew_range4"
+  },
+  "files": {
+    "map_yaml": {
+      "member": "map.yaml",
+      "sha256": "d7bc6493ce43d6c7eff209be559fb4a6e9e6ac0c5bac48f115dbf2322e14db91"
+    },
+    "map_pgm": {
+      "member": "map.pgm",
+      "sha256": "31d0e1f98711612c7b1e11c6cb98951b87dcef9e02a68e350d889e3c2e32c106"
+    },
+    "replay_manifest": {
+      "member": "replay_trial_manifest.json",
+      "sha256": "71fe6e492ef9891623a0c31ce9c61802b86a87e45f73655184a73da29b35a775"
+    }
+  },
+  "map": {
+    "image": "map.pgm",
+    "width_cells": 141,
+    "height_cells": 143,
+    "resolution_m": 0.05000000074505806,
+    "origin": [-3.760561769986432, -1.4957679601550586, 0.0],
+    "negate": 0,
+    "occupied_thresh": 0.65,
+    "free_thresh": 0.196
+  },
+  "replay_expectations": {
+    "source_git_head": "942605f4f64e640f0c5900f13fd7824a824e0f4c",
+    "database_sha256": "44df1d015a0e53207fc8f5034f1cbae1ac43a98ba5f713f1248df602a2b441fc",
+    "params_sha256": "8da8a513ee762ad2064d3ec94785905b37217b874325999e49235458a57b1164",
+    "scan_source_topic": "/scan_slam",
+    "deskew_scans": true,
+    "laser_transform": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.1778,
+      "yaw": 0.0
+    },
+    "passed": true
+  },
+  "navigation_geometry": {
+    "physical_footprint_m": [[-0.11, -0.11], [-0.11, 0.11], [0.11, 0.11], [0.11, -0.11]],
+    "requested_clearance_m_per_side": 0.05,
+    "conservative_effective_square_side_m": 0.32,
+    "unknown_space_allowed": false
+  },
+  "correlated_route_fixtures": {
+    "warning": "These poses came from the mapping route and are geometry fixtures, not held-out localization truth.",
+    "start": [0.0, 0.0, -0.0010059],
+    "first_leg": [0.8921332592, 0.0325748739, 0.0139347],
+    "pre_corner": [1.8087471950, 0.0695129532, -0.0295073],
+    "corner_turned": [1.8106296494, 0.0795741108, 1.4699407],
+    "after_corner": [1.8297716862, 0.9375285752, 1.4997780],
+    "far_second_leg": [1.8326778360, 1.8507623198, 1.4996740]
+  },
+  "correlated_route_pose_units": ["map_x_m", "map_y_m", "yaw_rad"],
+  "correlated_route_order": [
+    "start",
+    "first_leg",
+    "pre_corner",
+    "corner_turned",
+    "after_corner",
+    "far_second_leg"
+  ]
+}
