@@ -97,6 +97,8 @@ safety. Those remain W3/W4 and lab gates.
 
 ## W2: read-only inventory prepared
 
+Implementation commit: `4a1e57f` (`Prepare read-only navigation environment inventory`).
+
 Runner: `run_navigation_environment_inventory.sh`
 
 Analyzer: `analysis/inspect_navigation_environment.py`
@@ -110,6 +112,16 @@ motors-disabled bring-up.
 
 The actual Jetson result is pending. Until it exists, do not choose AMCL versus
 SLAM Toolbox localization and do not install navigation dependencies.
+
+## Verification
+
+The exact pushed `analysis/map-quality-replay` branch at `4a1e57f` was cloned
+with full Git history into a fresh Linux filesystem. All 297 discovered offline
+analysis tests passed. This includes the new artifact-tamper, map metadata,
+world/grid conversion, rotated footprint, swept in-place rotation, out-of-map,
+PNG generation, package/executable inventory, backend-selection, and
+read-only-wrapper tests, plus the existing replay, sensor, deployment, and
+mapping tests.
 
 ## Reproduction
 
