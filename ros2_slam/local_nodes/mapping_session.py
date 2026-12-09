@@ -34,7 +34,9 @@ from tf2_ros import (
 
 from jetbot import Robot
 from ament_index_python.packages import get_package_share_directory
-from matcher_profiles import PROFILE_FILES, expected_parameters, check_karto_config
+from matcher_profiles import (
+    PROFILE_FILES, check_karto_config, expected_parameters,
+    resolve_profile_file)
 from motion_freshness import (
     require_fresh_motion, MAX_MOTION_AGE_S, MotionDataStaleError)
 
@@ -241,12 +243,14 @@ class MappingSession(Node):
             exist_ok=True
         )
 
-        # Run from an immutable per-session copy of the installed profile.
-        # Missing installation fails before initializing the motor interface.
-        profile_source = os.path.join(
-            get_package_share_directory("slam_toolbox"), "config",
-            PROFILE_FILES[matcher_profile]
-        )
+        # Run from an immutable per-session copy. A newly qualified YAML may
+        # live in the pinned source checkout while using the already-qualified
+        # overlay binary; both locations fail closed when absent.
+        profile_source = resolve_profile_file(
+            matcher_profile,
+            get_package_share_directory("slam_toolbox"),
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        self.slam_profile_source = profile_source
         self.slam_params_file = os.path.join(self.experiment_dir, "slam_params.yaml")
         shutil.copyfile(profile_source, self.slam_params_file)
         with open(self.slam_params_file, "rb") as profile_file:
@@ -2636,6 +2640,7 @@ class MappingSession(Node):
                 "motion_max_age_s": MAX_MOTION_AGE_S,
                 "stationary_only": self.stationary_only,
                 "matcher_profile": self.matcher_profile,
+                "matcher_profile_source": self.slam_profile_source,
                 "odom_mode": self.odom_mode,
                 "raw_rf2o_comparison_enabled": (
                     RAW_RF2O_COMPARISON_ENABLED),

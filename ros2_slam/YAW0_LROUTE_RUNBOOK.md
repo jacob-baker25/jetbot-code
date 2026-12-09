@@ -2,16 +2,16 @@
 
 ## Purpose
 
-This is the first live moving-map test after physically validating the
-zero-radian LiDAR extrinsic. It records one raw-scan route and its wheel/IMU
-motion so raw and offline-deskewed maps can be compared from the exact same
-capture. No matcher, range, gate, or odometry tuning is allowed between the
-pair.
+This is the controlled live validation for the promoted indoor mapping stack.
+It uses the physically validated zero-radian LiDAR extrinsic, wheel translation
+with Phidget yaw, measured scan-boundary timestamps, live SE(2) scan deskew,
+the guarded-strict matcher, and a 4.0 m indoor LiDAR range cap. The optional raw
+serial-input audit remains disabled to reduce acquisition load, while the
+replay database still records raw `/scan` and corrected `/scan_slam` inputs.
 
-The live run intentionally uses raw scans. The optional raw serial-input audit
-is disabled because the replay database already records `/scan` and
-`/scan_slam`; this reduces acquisition load after the measured-wall run showed
-one 1.49-second LiDAR delivery gap while that audit was enabled.
+The 12 m guarded-strict profile remains an immutable diagnostic baseline. Do
+not resume matcher, range, deskew, or keyframe sweeps unless held-out
+localization or navigation exposes a specific repeatable failure.
 
 ## Course
 
@@ -70,8 +70,9 @@ bash ros2_slam/run_yaw0_lroute_trial.sh \
   /dev/shm/guarded-strict-0c2ff5b
 ```
 
-Confirm the wrapper prints zero yaw, raw scans, disabled raw-input audit, and
-enabled replay recording. Type uppercase `RUN` only after the course is clear.
+Confirm the wrapper prints zero yaw, boundary-timed deskewed scans, the 4.0 m
+indoor cap, disabled raw-input audit, and enabled replay recording. Type
+uppercase `RUN` only after the course is clear.
 
 ## Required artifacts and decision
 

@@ -19,7 +19,9 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "local_nodes"))
-from matcher_profiles import BASELINE, PROFILE_FILES, check_karto_config, expected_parameters
+from matcher_profiles import (
+    BASELINE, PROFILE_FILES, check_karto_config, expected_parameters,
+    resolve_profile_file)
 from analyze_experiments import analyze_directory, markdown_report
 
 
@@ -40,6 +42,35 @@ def scalar_yaml(path):
 
 
 class ProfilesTest(unittest.TestCase):
+    def test_profile_resolution_prefers_overlay_then_pinned_source(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            package = root / "package"
+            source = root / "source"
+            filename = PROFILE_FILES["guarded_strict_range4"]
+            source_file = source / "slam_toolbox/config" / filename
+            source_file.parent.mkdir(parents=True)
+            source_file.write_text("source")
+            self.assertEqual(
+                resolve_profile_file(
+                    "guarded_strict_range4", str(package), str(source)),
+                str(source_file))
+            package_file = package / "config" / filename
+            package_file.parent.mkdir(parents=True)
+            package_file.write_text("installed")
+            self.assertEqual(
+                resolve_profile_file(
+                    "guarded_strict_range4", str(package), str(source)),
+                str(package_file))
+
+    def test_missing_profile_fails_closed(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaises(FileNotFoundError):
+                resolve_profile_file(
+                    "guarded_strict_range4",
+                    str(Path(folder) / "package"),
+                    str(Path(folder) / "source"))
+
     def test_stable025_candidate_changes_only_distance_threshold(self):
         config_root = ROOT / "slam_toolbox/config"
         strict = scalar_yaml(
@@ -157,6 +188,11 @@ class ProfilesTest(unittest.TestCase):
                               if profiles["guarded"][key] !=
                               profiles["guarded_strict"][key]}
         self.assertEqual(strict_differences, {"sequential_match_maximum_translation"})
+        range4_differences = {
+            key for key in profiles["guarded_strict"]
+            if profiles["guarded_strict"][key] !=
+            profiles["guarded_strict_range4"][key]}
+        self.assertEqual(range4_differences, {"max_laser_range"})
 
     def test_valid_internal_values_pass(self):
         for profile in PROFILE_FILES:
@@ -232,6 +268,9 @@ class ProfilesTest(unittest.TestCase):
         self.assertIn("| euclidean_heading | baseline | rf2o | 1 |", report)
         self.assertIn("| euclidean_heading | guarded | rf2o | 1 |", report)
         self.assertIn("| euclidean_heading | guarded_strict | rf2o | 1 |", report)
+        self.assertIn(
+            "| euclidean_heading | guarded_strict_range4 | rf2o | 1 |",
+            report)
         self.assertIn("| euclidean_heading | narrow | rf2o | 1 |", report)
 
     def test_analyzer_separates_odometry_modes(self):
@@ -381,13 +420,16 @@ struct SMapper {
 int main(int argc, char **argv) {
   auto node = std::make_shared<rclcpp::Node>();
   std::string mode = argc > 1 ? argv[1] : "baseline";
-  if (mode == "narrow" || mode == "guarded" || mode == "guarded_strict") {
+  if (mode == "narrow" || mode == "guarded" || mode == "guarded_strict" ||
+      mode == "guarded_strict_range4") {
     node->overrides["correlation_search_space_dimension"] = 0.3;
   }
-  if (mode == "guarded" || mode == "guarded_strict") {
+  if (mode == "guarded" || mode == "guarded_strict" ||
+      mode == "guarded_strict_range4") {
     node->overrides["sequential_match_minimum_response"] = 0.30;
     node->overrides["sequential_match_maximum_translation"] =
-      mode == "guarded_strict" ? 0.05 : 0.12;
+      (mode == "guarded_strict" || mode == "guarded_strict_range4") ?
+      0.05 : 0.12;
     node->overrides["sequential_match_maximum_rotation"] = 0.13962634015954636;
   }
   if (mode == "edge") {

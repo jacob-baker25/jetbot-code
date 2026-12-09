@@ -18,13 +18,13 @@ class YawZeroLRouteWrapperTest(unittest.TestCase):
                 "--lidar-resampling cartesian",
                 "--lidar-stamp-model boundary_end",
                 "--lidar-input-scans 0",
-                "--matcher-profile guarded_strict",
+                "--matcher-profile guarded_strict_range4",
                 "--record-replay",
+                "--deskew-scans",
                 "--laser-yaw 0",
                 "--drive-speed 0.15",
                 "--turn-speed 0.08"):
             self.assertIn(expected, self.source)
-        self.assertNotIn("--deskew-scans", self.source)
 
     def test_safety_checks_precede_hardware_start(self):
         process_check = self.source.index("pgrep -af")

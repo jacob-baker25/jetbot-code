@@ -642,7 +642,9 @@ def main():
                         help='Capture up to 1200 pre-binning scans in RAM; default disabled')
     parser.add_argument('--deskew-scans', action='store_true',
                         help='Opt-in measured-boundary SE(2) correction; requires wheel_imu_yaw')
-    parser.add_argument('--matcher-profile', choices=('narrow', 'guarded', 'guarded_strict'),
+    parser.add_argument('--matcher-profile', choices=(
+                        'narrow', 'guarded', 'guarded_strict',
+                        'guarded_strict_range4'),
                         default='narrow', help='Guarded profiles require the candidate SLAM overlay; '
                         'default preserves narrow')
     parser.add_argument('--source-git-head', default=None,

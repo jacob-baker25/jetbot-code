@@ -992,3 +992,6 @@ Promote the range-4 guarded-strict configuration as a named, auditable indoor
 profile; retain the 12 m profile as the immutable baseline. The next evidence
 gate is held-out localization and Nav2 planning with the configured square
 footprint, followed only then by supervised low-speed execution.
+
+The frozen configuration, lab priorities, winter work, and advancement gates
+are maintained in `INDOOR_NAVIGATION_HANDOFF.md`.

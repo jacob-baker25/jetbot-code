@@ -70,9 +70,10 @@ fi
 echo
 echo "CONTROLLED YAW-ZERO L-ROUTE VALIDATION"
 echo "  - LiDAR yaw: 0 rad (validated production default)"
-echo "  - Live mapping input: raw scans"
+echo "  - Live mapping input: boundary-timed, wheel/IMU-deskewed scans"
+echo "  - Indoor LiDAR range cap: 4.0 m"
 echo "  - Raw sensor-input audit: disabled to reduce acquisition load"
-echo "  - Replay recording: enabled for same-capture raw/deskew A/B"
+echo "  - Replay recording: enabled; raw /scan remains available for audit"
 echo "  - Drive speed: 0.15; turn speed: 0.08"
 echo
 echo "Keep people and movable objects out of the course."
@@ -96,8 +97,9 @@ python3 "$script_root/run_hallway_trial.py" "$trial" \
   --lidar-resampling cartesian \
   --lidar-stamp-model boundary_end \
   --lidar-input-scans 0 \
-  --matcher-profile guarded_strict \
+  --matcher-profile guarded_strict_range4 \
   --record-replay \
+  --deskew-scans \
   --laser-x 0 \
   --laser-y 0 \
   --laser-z 0.1778 \
