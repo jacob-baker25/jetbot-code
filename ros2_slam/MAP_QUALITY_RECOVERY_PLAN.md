@@ -920,3 +920,34 @@ unchanged.  For this measured-wall protocol only, a stale scan now commands an
 immediate motor stop and rejects motion without terminating the capture; the
 operator must explicitly retry after fresh scans return, so motion is never
 resumed automatically.
+
+## Corrected-yaw L-route raw/deskew decision (2026-12-09)
+
+The zero-radian LiDAR extrinsic was validated physically and then used for one
+new L-route capture with wheel translation and Phidget yaw. Physical return was
+about 0.102 m left of the start; wheel/IMU reported 0.112 m and SLAM reported
+0.116 m, independently supporting the motion estimate. A controlled 0.5x
+same-database replay compared raw and deskewed `/scan_slam` with zero late
+messages. Deskew corrected 2,681 of 2,686 scans and improved the bounded
+one-cell keyframe pass-overlap minimum from 91.07 to 92.81 percent. Occupied
+cells fell from 723 to 641, but the principal diagonal and triangular false
+structures remained. The recorded route is unblocked at 0.16 m centre
+clearance in both maps. Deskew is therefore physically functional and useful
+as a modest cleanup, but it is not the dominant map-quality repair.
+
+Attribution explains why more turn keyframes are not the next experiment. In
+the deskewed map, turning keyframes are the dominant support for 290 occupied
+cells versus 175 for translating keyframes, even though the gate accepted only
+15 turning and 13 translating scans. The prior 0.25-radian heading candidate
+already added inconsistent turn evidence, while the prior 0.25 m distance
+replay worsened replay-specific path blockage. Do not repeat either gate sweep.
+
+The remaining controlled transfer test applies the already-qualified 4.0 m
+indoor cap to this corrected-yaw, deskewed capture. It changes only maximum
+range from the existing 12 m deskew baseline and generates endpoint attribution
+plus a recorded-trajectory navigation report. Accept it only with clean timing,
+materially reduced outer geometry, no pass-overlap regression, and no blocked
+recorded-route cells at the 0.16 m centre-clearance requirement. If it only
+crops the map without improving the short-range duplicated geometry, retain it
+as bounded indoor hygiene and move to the measured stop-and-scan evidence
+rather than further matcher or gate tuning.

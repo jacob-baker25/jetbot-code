@@ -105,3 +105,27 @@ archives, and navigation reports using the 0.22 m square footprint plus 0.05 m
 clearance. Both mapper replays must return zero. Interpret pedestrian returns
 from the pass/motion attribution rather than deleting scans from only one side
 of the comparison.
+
+## Range-4 transfer validation
+
+The same-capture raw/deskew result showed that deskew modestly improves
+keyframe agreement but does not remove the dominant long diagonal structures.
+Do not repeat the rejected 0.25-radian heading or 0.25-metre moving-scan gate
+experiments. Instead, validate whether the previously qualified 4.0 m indoor
+range cap transfers to this corrected-yaw route while keeping the deskewed
+baseline otherwise unchanged:
+
+```bash
+bash ros2_slam/run_yaw0_lroute_range4_replay.sh \
+  /dev/shm/yaw0_lroute_CAPTURE_replay_bag/capture.sqlite3 \
+  /dev/shm/yaw0_lroute_CAPTURE_RESULTS/results.json \
+  /dev/shm/yaw0_lroute_CAPTURE_RESULTS/trajectory.csv \
+  /dev/shm/guarded-strict-0c2ff5b \
+  yaw0_lroute_range4_CANDIDATE_01
+```
+
+This is one transfer test, not a new range sweep. It advances only if replay
+timing passes, the false outer geometry is materially reduced, endpoint-pass
+agreement does not regress, and the recorded route remains traversable with
+0.16 m centre clearance. Retain the 12 m deskew result as the immutable
+comparison.
