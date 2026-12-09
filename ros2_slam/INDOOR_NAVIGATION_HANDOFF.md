@@ -35,20 +35,40 @@ repeatable failure that those parameters could plausibly address.
 The next question is not whether another map looks slightly cleaner. It is
 whether a frozen map can support localization and a collision-free path.
 
-### Lab session 1: map, freeze, relocalize
+### Phase 0: choose a localization path without moving the robot
 
-1. Map only the connected area needed for the first wheelchair demonstration.
-   Use a quiet course, overlapping passes, deliberate turns, and loop closure;
-   do not chase every distant side hallway.
-2. Save the map image/YAML, pose graph if supported, bundle, replay archive,
-   source commit, and hashes. Copy them off `/dev/shm` before rebooting.
-3. Restart the localization stack without modifying the map.
-4. Place the robot at at least three marked poses: the original start, a point
+1. Inventory the actual Eloquent packages and executables on the Jetson. Do not
+   infer that full Nav2 is installed merely because `nav2_map_server` exists.
+2. Prefer the shortest supported route:
+   - use AMCL with the qualified PGM/YAML map if `nav2_amcl` and its required
+     lifecycle/costmap dependencies are installed; or
+   - use SLAM Toolbox localization only if a serialized pose graph can be
+     produced, loaded, and preserved with the map.
+3. Launch the chosen map/localization stack with motors disabled and verify one
+   authority for each TF edge before entering the hallway.
+4. Keep the other backend as a fallback, not a simultaneous experiment.
+
+The existing PGM/YAML map is sufficient to begin AMCL and plan-only work. It is
+not sufficient by itself for SLAM Toolbox localization, which consumes a
+serialized pose graph rather than only the occupancy image.
+
+### Lab session 1: localize against the existing frozen map
+
+Do not collect another map first. Use the qualified map to answer the higher
+value question.
+
+1. Restart the localization stack without modifying the map.
+2. Place the robot at at least three marked poses: the original start, a point
    on the first leg, and a point after the corner. Include two headings at one
    position if time permits.
-5. Record physical position/heading, estimated pose, convergence time,
+3. Seed the initial pose using the supported localization interface; do not
+   describe this as global kidnapped-robot recognition.
+4. Record physical position/heading, estimated pose, convergence time,
    covariance, and any false convergence. A live mapper that edits its map is
    not a localization test.
+5. Use the current preliminary gates: position error no greater than 0.10 m,
+   heading error no greater than 5 degrees, fresh transforms, and no false
+   convergence. Record the actual distribution rather than only pass/fail.
 
 If only one lab visit remains, this is the highest-value session. It determines
 whether the map is usable by navigation and should take priority over mapping a
@@ -65,12 +85,23 @@ larger area.
    with a person at the emergency stop. Then test obstacle stop and lost-sensor
    stop before attempting the corner or multiple goals.
 
+The existing keyboard teleop writes motor duty directly and is not a calibrated
+ROS velocity controller. Before autonomous execution, add and bench-test a
+`/cmd_vel` bridge with bounded linear/angular commands, a short command
+watchdog, an unconditional stop path, and stale localization/odometry/sensor
+inhibition. A successful plan is not authorization to connect planner output
+directly to the motors.
+
 ## Larger-map rule
 
 Expand the map only to cover a defined navigation route. Prefer several
 overlapping loops through connected space over one long excursion. A larger
 image is not progress by itself; a saved map that repeatedly localizes the
 robot and supports a safe plan is.
+
+Only schedule a larger-map run after localization succeeds on the current map.
+At that point, map the exact connected route intended for the first wheelchair
+demonstration and immediately repeat the saved-map localization gate.
 
 ## Winter work
 

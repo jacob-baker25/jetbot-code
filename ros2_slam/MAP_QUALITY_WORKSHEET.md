@@ -12,13 +12,14 @@ more useful than visual guesses; use meters and note the measurement uncertainty
 - LiDAR center forward (+) / backward (-) from `base_link`:
 - LiDAR center left (+) / right (-) from `base_link`: approximately 0 m, provisional
 - LiDAR height:
-- LiDAR yaw relative to robot forward: 0 degrees provisional; verify scan convention
+- LiDAR yaw relative to robot forward: 0 degrees, validated by measured-wall
+  geometry and held-out replay
 - Mount rigid when gently pushed: yes/no
 - LiDAR approximately level: yes/no
 
-The tested configuration currently assumes LiDAR x=0.00 m, y=0.00 m,
-z=0.1778 m, yaw=pi rad. Do not change it from estimates; record measured values
-first so a transform candidate can be replayed and independently tested.
+The qualified indoor configuration uses LiDAR x=0.00 m, y=0.00 m,
+z=0.1778 m, yaw=0 rad. The prior pi-radian assumption produced false geometry
+and must not be restored without new physical evidence.
 
 For straight-passage screening, use a 0.32 m minimum (0.22 m width plus
 0.05 m per side). This does not define turning clearance or turning radius.
