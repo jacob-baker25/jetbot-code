@@ -168,6 +168,7 @@ checkout's `presentation/` directory. Large archives are not committed to Git.
 ## Resumption checklist after a break or reboot
 
 1. Read this file and `INDOOR_NAVIGATION_HANDOFF.md`.
+   For winter work, continue with `BREAK_OFFLINE_TESTING_PLAN.md`.
 2. Check the current branch, commit, tracked changes, and remote status.
 3. Verify the selected bundle/replay hashes on the laptop before uploading.
 4. Assume every `/dev/shm` clone, database, build overlay, and output was erased.

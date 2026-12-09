@@ -16,7 +16,10 @@ order:
    -- saved-map localization, planning, and motor-safety gates.
 3. [`ros2_slam/PROJECT_TIMELINE_2027.md`](ros2_slam/PROJECT_TIMELINE_2027.md) --
    optional winter work and a realistic spring-semester schedule.
-4. [`ros2_slam/DOCUMENTATION_INDEX.md`](ros2_slam/DOCUMENTATION_INDEX.md) --
+4. [`ros2_slam/BREAK_OFFLINE_TESTING_PLAN.md`](ros2_slam/BREAK_OFFLINE_TESTING_PLAN.md)
+   -- ordered winter work packages, evidence gates, and the optional final lab
+   visit.
+5. [`ros2_slam/DOCUMENTATION_INDEX.md`](ros2_slam/DOCUMENTATION_INDEX.md) --
    which runbooks are current, reference evidence, or historical.
 
 ## Qualified indoor mapping configuration

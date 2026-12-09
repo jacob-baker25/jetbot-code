@@ -53,6 +53,10 @@ to call the semester prototype successful.
 
 This is the recommended break scope because it has no transport risk:
 
+The ordered implementation roadmap, evidence gates, and optional final lab
+capture are defined in `BREAK_OFFLINE_TESTING_PLAN.md`. Use that document for
+execution; the list below is the schedule-level summary.
+
 1. Create a repeatable package and TF inventory/preflight.
 2. Prepare one AMCL path and one SLAM Toolbox localization fallback, then select
    based on actual Eloquent availability.
