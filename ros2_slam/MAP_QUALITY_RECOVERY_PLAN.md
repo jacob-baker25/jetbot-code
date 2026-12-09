@@ -951,3 +951,10 @@ recorded-route cells at the 0.16 m centre-clearance requirement. If it only
 crops the map without improving the short-range duplicated geometry, retain it
 as bounded indoor hygiene and move to the measured stop-and-scan evidence
 rather than further matcher or gate tuning.
+
+A direct read-only audit of all 787,813 valid `/scan_slam` points independently
+supports that test. The 4.0 m cap retains 98.42 percent overall, 98.31 percent
+outbound and 98.25 percent on return while removing 12,422 long points. This
+closely reproduces the earlier capture's 98.24 percent retention. In contrast,
+3.5 m retains only 96.25 percent and was already rejected on navigation
+evidence. Run only the 4.0 m transfer candidate.
