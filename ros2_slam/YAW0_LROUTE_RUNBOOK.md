@@ -89,3 +89,19 @@ Both use the same zero-yaw static transform, archived guarded-strict parameters,
 0.5 replay rate, scheduling lead, and map metrics. Deskew advances only if it
 improves occupied-boundary coherence and navigable connectivity without
 creating timing failures or blocking the recorded trajectory.
+
+Run the complete immutable comparison with:
+
+```bash
+bash ros2_slam/run_yaw0_lroute_replays.sh \
+  /dev/shm/yaw0_lroute_CAPTURE_replay_bag/capture.sqlite3 \
+  /dev/shm/yaw0_lroute_CAPTURE_RESULTS/results.json \
+  /dev/shm/guarded-strict-0c2ff5b \
+  yaw0_lroute_ab_CANDIDATE_01
+```
+
+The runner produces two replay archives, raw and deskew endpoint-attribution
+archives, and navigation reports using the 0.22 m square footprint plus 0.05 m
+clearance. Both mapper replays must return zero. Interpret pedestrian returns
+from the pass/motion attribution rather than deleting scans from only one side
+of the comparison.
