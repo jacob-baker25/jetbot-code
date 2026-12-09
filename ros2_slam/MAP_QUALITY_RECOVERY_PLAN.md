@@ -958,3 +958,37 @@ outbound and 98.25 percent on return while removing 12,422 long points. This
 closely reproduces the earlier capture's 98.24 percent retention. In contrast,
 3.5 m retains only 96.25 percent and was already rejected on navigation
 evidence. Run only the 4.0 m transfer candidate.
+
+## Corrected-yaw range-4 transfer result (2026-12-09)
+
+The controlled transfer replay passes and qualifies the 4.0 m cap for indoor
+mapping. It published all 2,686 deskewed scans at 0.5x with zero late messages.
+All 28 sequential scan matches were accepted in both the 12 m and 4 m maps.
+The final 4 m Karto pose differs from the 12 m result by only 9.6 mm and 0.4
+degrees, so the range cap did not obtain a cleaner map by deforming the route.
+
+The saved map contracts from 8.65 by 12.95 m to 7.05 by 7.15 m. Occupied cells
+fall from 641 to 622, occupied components from 46 to 36, isolated occupied
+cells from 23 to 19, and clearance components from six to three. The largest
+clearance-connected area rises from 9.07 to 9.215 square metres. Mapper-relevant
+one-cell keyframe overlap improves from 92.21/94.76 percent outbound/return to
+92.86/95.81 percent. Dense symmetric overlap changes only from 71.40 to 71.17
+percent while return agreement improves, a negligible trade for removing the
+unsupported outer extent.
+
+The recorded route remains completely unblocked at the existing 0.16 m centre
+clearance. A conservative circular check using the square chassis's 0.2056 m
+circumscribed radius plus margin, rounded outward to five 0.05 m cells, blocks
+one trajectory cell in the 12 m map and none in the 4 m map. This is supportive
+but does not replace orientation-aware polygon collision checking in Nav2.
+
+Visual review confirms the decision boundary. The cap removes distant outer
+rays and preserves the same local L-shaped wall geometry. It does not remove
+the short-range free-space fans and diagonal fragments near the corner. Dense
+pass attribution shows that several fragments are single-pass observations,
+consistent with occlusion or the recorded pedestrian crossings, while the
+main walls agree across passes. Stop range, deskew, and keyframe tuning here.
+Promote the range-4 guarded-strict configuration as a named, auditable indoor
+profile; retain the 12 m profile as the immutable baseline. The next evidence
+gate is held-out localization and Nav2 planning with the configured square
+footprint, followed only then by supervised low-speed execution.
