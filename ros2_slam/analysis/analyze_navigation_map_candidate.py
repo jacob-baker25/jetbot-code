@@ -147,6 +147,8 @@ def negative_control(grid, state, robot_width, robot_length, safety_margin):
 
 def evaluate_candidate(manifest_path, archive_path, output_json, output_png):
     artifact_report = validate_artifact(manifest_path, archive_path)
+    artifact_report["archive"] = Path(archive_path).name
+    artifact_report["manifest"] = Path(manifest_path).as_posix()
     manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
     route_order = manifest["correlated_route_order"]
     fixtures = manifest["correlated_route_fixtures"]
@@ -245,7 +247,7 @@ def evaluate_candidate(manifest_path, archive_path, output_json, output_png):
         },
         "negative_controls": controls,
         "render": {
-            "path": str(Path(output_png).resolve()),
+            "path": Path(output_png).name,
             "width_pixels": width,
             "height_pixels": height,
             "legend": COLORS,

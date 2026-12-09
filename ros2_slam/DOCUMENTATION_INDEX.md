@@ -13,6 +13,7 @@ instructions.
 | `INDOOR_NAVIGATION_HANDOFF.md` | Active | Localization, planner, motor-safety, and lab gates |
 | `PROJECT_TIMELINE_2027.md` | Active | Winter decision and spring milestones |
 | `BREAK_OFFLINE_TESTING_PLAN.md` | Active | Ordered off-robot work packages, exit gates, and optional final lab visit |
+| `WINTER_OFFLINE_RESULTS.md` | Active evidence log | Completed W0/W1 results and current W2 boundary |
 | `YAW0_LROUTE_RUNBOOK.md` | Active mapping fallback | Reproduce the qualified controlled L-route only if a new map is justified |
 | `MAP_QUALITY_WORKSHEET.md` | Active reference | Robot geometry, course measurements, and preliminary acceptance values |
 | `LIDAR_EXTRINSIC_YAW_FINDING.md` | Qualified evidence | Why yaw zero replaced the 180-degree assumption |

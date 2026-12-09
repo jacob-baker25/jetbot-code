@@ -151,7 +151,15 @@ checkout's `presentation/` directory. Large archives are not committed to Git.
 
 ## Exact next decision sequence
 
-1. Inventory installed localization and Nav2 packages without starting motors.
+Winter preparation has frozen and validated the exact map artifact and screened
+the correlated outbound route with the orientation-aware 0.22 m square plus
+0.05 m clearance per side. All 160 samples were collision-free with unknown
+space blocked; occupied, unknown, and outside-map negative controls were
+rejected. This remains correlated geometry evidence, not localization or Nav2
+qualification. See `WINTER_OFFLINE_RESULTS.md`.
+
+1. Run the prepared read-only inventory of installed localization and Nav2
+   packages/executables without starting motors.
 2. Choose one localization backend.
 3. Load the existing saved map and test localization at three measured poses.
 4. Require no more than 0.10 m position error, no more than 5 degrees heading

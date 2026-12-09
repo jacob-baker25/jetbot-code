@@ -6,6 +6,10 @@
 the JetBot. This plan advances the frozen yaw-zero indoor map toward saved-map
 localization and plan-only navigation. It does not reopen map-quality tuning.
 
+**Execution record:** See `WINTER_OFFLINE_RESULTS.md`. W0 and the core W1
+orientation-aware screen are complete; the W2 inventory tool is ready for its
+first Jetson run.
+
 ## Break outcome
 
 At the end of the useful offline work, the repository should contain a
