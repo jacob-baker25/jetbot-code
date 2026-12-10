@@ -164,8 +164,11 @@ PNG generation, package/executable inventory, backend-selection, and
 read-only-wrapper tests, plus the existing replay, sensor, deployment, and
 mapping tests.
 
-The W5 core's 13 focused tests also pass in Linux. A new clean-clone complete
-suite run will be recorded after the W5 commit is pushed.
+The exact pushed W5 implementation commit `a7f230d` was then cloned with full
+Git history into a fresh Linux filesystem. All 310 discovered offline analysis
+tests passed in 13.015 seconds. This clean run includes the 13 command-safety
+tests as well as the existing mapping, replay, navigation-artifact, environment
+inventory, sensor, and deployment tests.
 
 ## Reproduction
 
