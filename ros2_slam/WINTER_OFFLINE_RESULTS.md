@@ -14,7 +14,7 @@ records completed evidence separately from planned work.
 | W2 Eloquent inventory | Tool complete; Jetson run pending | Read-only package, executable, interface, process, and storage inventory is ready |
 | W3 localization bring-up | Not started | Requires W2 result before backend selection |
 | W4 plan-only Nav2 | Not started | Requires W2/W3 |
-| W5 command-safety core | Not started | Hardware-independent work; lower priority than localization preparation |
+| W5 command-safety core | Pure core complete | Disabled-by-default mixing/watchdog state machine passes 13 deterministic tests; no ROS or motor adapter exists |
 | W6 January packet | Planned | Finalize after W2 selects the supported backend |
 
 ## W0: frozen map evidence
@@ -113,6 +113,47 @@ motors-disabled bring-up.
 The actual Jetson result is pending. Until it exists, do not choose AMCL versus
 SLAM Toolbox localization and do not install navigation dependencies.
 
+## W5: fail-closed command-safety core
+
+Core: `local_nodes/cmd_vel_safety_core.py`
+
+Tests: `analysis/test_cmd_vel_safety_core.py`
+
+The implementation is intentionally isolated from ROS, JetBot motor APIs, and
+hardware devices. It starts disabled, requires fresh odometry, scan, and
+localization health, and requires every calibration and limit value from its
+caller. It does not contain guessed wheelchair or JetBot motor constants.
+
+Implemented behavior:
+
+- independently clamps linear and angular commands;
+- applies configurable differential-drive mixing, side gains, and polarity;
+- clamps final left and right output;
+- optionally rate-limits requested output changes;
+- immediately produces zero for disable, emergency stop, command timeout,
+  unhealthy/stale health data, and missing commands;
+- rejects non-finite values and future timestamps;
+- latches emergency stop, clock regression, command-time regression, health
+  timestamp regression, and invalid-data faults; and
+- requires an explicit fault clear followed by a separate enable after a
+  latched fault.
+
+All modeled safety stops bypass the optional output-rate limit and produce zero
+immediately. Thirteen focused tests cover disabled startup, missing/stale/
+unhealthy health streams, straight/reverse/zero/left/right/curved mixing,
+polarity and gain, input/output saturation, timeout boundaries, acceleration
+limiting, explicit disable, emergency-stop recovery, invalid data, future
+timestamps, and clock/health timestamp regression.
+
+### Interpretation boundary
+
+This establishes deterministic software behavior only. It does not establish
+motor polarity, duty-cycle scale, minimum effective command, stopping distance,
+controller transport, real watchdog latency, obstacle response, or safe robot
+motion. A ROS adapter and motor adapter must remain disabled by default and are
+not justified until localization and plan-only gates pass and later wheels-up
+calibration is authorized.
+
 ## Verification
 
 The exact pushed `analysis/map-quality-replay` branch at `4a1e57f` was cloned
@@ -122,6 +163,9 @@ world/grid conversion, rotated footprint, swept in-place rotation, out-of-map,
 PNG generation, package/executable inventory, backend-selection, and
 read-only-wrapper tests, plus the existing replay, sensor, deployment, and
 mapping tests.
+
+The W5 core's 13 focused tests also pass in Linux. A new clean-clone complete
+suite run will be recorded after the W5 commit is pushed.
 
 ## Reproduction
 

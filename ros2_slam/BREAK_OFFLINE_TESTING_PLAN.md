@@ -6,9 +6,10 @@
 the JetBot. This plan advances the frozen yaw-zero indoor map toward saved-map
 localization and plan-only navigation. It does not reopen map-quality tuning.
 
-**Execution record:** See `WINTER_OFFLINE_RESULTS.md`. W0 and the core W1
-orientation-aware screen are complete; the W2 inventory tool is ready for its
-first Jetson run.
+**Execution record:** See `WINTER_OFFLINE_RESULTS.md`. W0, the core W1
+orientation-aware screen, and the pure W5 safety core are complete; the W2
+inventory tool is ready for its first Jetson run. W5 has no ROS or motor
+adapter and therefore cannot move hardware.
 
 ## Break outcome
 
@@ -177,6 +178,10 @@ gross collisions; disagreements become January investigation items.
 ### W5: implement command-safety logic without hardware
 
 **Time:** 6-10 hours
+
+**Status, December 9, 2026:** Pure core and deterministic unit tests complete.
+ROS message adapters, motor adapters, and numerical hardware calibration remain
+deliberately unimplemented and deferred to later gates.
 
 Implement the logic as a pure, unit-testable core before creating a ROS or
 JetBot adapter. All numerical values remain configurable until measured.
