@@ -1,6 +1,7 @@
 # January saved-map navigation runbook
 
-**Prepared:** December 9, 2026  
+**Prepared:** December 9, 2026
+
 **Status:** Pre-lab packet; W2 inventory command is executable now. Localization
 and planner launch commands remain intentionally blocked until W2 identifies
 the packages and executables actually installed on the Jetson.
