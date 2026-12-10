@@ -141,8 +141,10 @@ checkout's `presentation/` directory. Large archives are not committed to Git.
   serialized pose graph.
 - Presence of `nav2_map_server` does not prove that the complete Nav2 planner,
   controller, lifecycle, and AMCL packages are installed on Eloquent.
-- Existing keyboard teleop writes JetBot motor duty directly. There is no
-  calibrated, watchdog-protected `/cmd_vel` bridge.
+- Existing keyboard teleop writes JetBot motor duty directly. A pure,
+  disabled-by-default command-safety state machine now has deterministic
+  offline tests, but there is still no ROS/motor adapter or calibrated,
+  hardware-qualified `/cmd_vel` bridge.
 - The preliminary circular/centre-clearance audit is not a replacement for the
   orientation-aware square footprint in the real costmap.
 - Autonomous obstacle response, lost-localization stopping, restart recovery,
@@ -166,8 +168,9 @@ qualification. See `WINTER_OFFLINE_RESULTS.md`.
    error, fresh transforms, and no false convergence as preliminary gates.
 5. Run the actual planner with motors disabled and the 0.22 m square footprint
    plus 0.05 m clearance.
-6. Implement and bench-test a bounded `/cmd_vel` bridge with watchdog and stale
-   sensor/localization inhibition.
+6. After the localization/planning gates, wrap the tested pure safety core in
+   disabled-by-default ROS/motor adapters and bench-test command scaling,
+   watchdog, and stale sensor/localization inhibition with wheels up.
 7. Execute one short supervised goal, then obstacle/lost-sensor stops, then one
    corner.
 8. Map a larger area only after localization works on the existing map and only
@@ -176,7 +179,8 @@ qualification. See `WINTER_OFFLINE_RESULTS.md`.
 ## Resumption checklist after a break or reboot
 
 1. Read this file and `INDOOR_NAVIGATION_HANDOFF.md`.
-   For winter work, continue with `BREAK_OFFLINE_TESTING_PLAN.md`.
+   For winter work, continue with `BREAK_OFFLINE_TESTING_PLAN.md`; for the next
+   Jetson/lab session, use `JANUARY_NAVIGATION_RUNBOOK.md`.
 2. Check the current branch, commit, tracked changes, and remote status.
 3. Verify the selected bundle/replay hashes on the laptop before uploading.
 4. Assume every `/dev/shm` clone, database, build overlay, and output was erased.

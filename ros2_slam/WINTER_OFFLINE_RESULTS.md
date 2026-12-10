@@ -15,7 +15,7 @@ records completed evidence separately from planned work.
 | W3 localization bring-up | Not started | Requires W2 result before backend selection |
 | W4 plan-only Nav2 | Not started | Requires W2/W3 |
 | W5 command-safety core | Pure core complete | Disabled-by-default mixing/watchdog state machine passes 13 deterministic tests; no ROS or motor adapter exists |
-| W6 January packet | Planned | Finalize after W2 selects the supported backend |
+| W6 January packet | Draft complete | Inventory command, physical setup, results forms, artifact closeout, and stop gates are ready; backend launch command awaits W2 |
 
 ## W0: frozen map evidence
 
@@ -169,6 +169,18 @@ Git history into a fresh Linux filesystem. All 310 discovered offline analysis
 tests passed in 13.015 seconds. This clean run includes the 13 command-safety
 tests as well as the existing mapping, replay, navigation-artifact, environment
 inventory, sensor, and deployment tests.
+
+## W6: January packet prepared
+
+Runbook: `JANUARY_NAVIGATION_RUNBOOK.md`
+
+The packet now contains a pinned, read-only W2 inventory block; an immediate
+artifact-copy procedure for volatile `/dev/shm`; conditional backend decisions;
+measured four-trial localization and five-case plan-only forms; acceptance and
+stop gates; and artifact closeout. Backend-specific localization and planner
+launch commands are intentionally absent until the actual Jetson inventory is
+available. This avoids pretending package presence or ROS Eloquent
+compatibility has already been established.
 
 ## Reproduction
 
